@@ -31,6 +31,8 @@ Desde **02/12/2026** toda chamada a `www.fotmob.com/api/data/*` responde **401**
 
 **football-data.org testada em 03/12/2026 (conta gratuita):** traz o Brasileirão (380 jogos de 2025, placar, rodada, intervalo), mas nenhuma estatística de jogo: sem xG, chutes ou escalação. Descartada para xG; o placar a ESPN já dá.
 
+**API-Football testada em 03/12/2026 (plano Free, 100 req/dia):** `fixtures/statistics` traz `expected_goals` por time em jogos do Brasileirão (liga 71), além de chutes, chutes na área e posse. **O plano Free só libera as temporadas 2022–2024**; 2025, 2026 e 2027 exigem plano pago. Com o Free dá para fazer o backtest (3 temporadas × 380 jogos ≈ 1.140 requisições, ~12 dias no limite diário), mas não o acompanhamento de 2027.
+
 Sem xG da liga, a projeção fica suspensa (decisão do dono). As partes 1, 3, 4 (com o xG que existir) e 5 seguem possíveis.
 
 ## Dados necessários
