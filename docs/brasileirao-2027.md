@@ -106,3 +106,26 @@ Conclusões:
 - Limites: sem comparação com odds de mercado; empates não precisaram de ajuste (inflação 0,1 não melhorou).
 
 Próximos passos: simulação Monte Carlo (P título/G4/rebaixamento) e checagem de calibração dessas probabilidades no mesmo período; depois, carga em `liga_jogos` e página.
+
+## Simulação e calibração (03/12/2026)
+
+Código: `analise/simulacao.py`. Em cada marco (5, 10, 19, 29 rodadas) ajusta as forças (modelo só com gols) e sorteia os jogos restantes 10 mil vezes; desempate por pontos, vitórias, saldo, gols pró. Duas escolhas feitas em 2017–2020:
+- **Ruído nas forças** (desvio 0,15 em ataque e defesa por simulação), para levar em conta que as forças são estimadas. Sem ele, a faixa de 80% dos pontos finais só acertava 70% das vezes; com ele, 78–80%.
+- **Promovidos** começam em 25% da força média dos rebaixados do ano anterior (antes 100%). Motivo: no primeiro teste em 2021–2025 o modelo dava 65–80% de rebaixamento a promovidos que escaparam (América-MG e Juventude 2021, Vitória 2024). A troca foi escolhida em 2017–2020, mas **foi motivada por olhar 2021–2025**, então o resultado abaixo é levemente otimista.
+
+Resultado em 2021–2025 (5 temporadas × 4 marcos × 20 times = 400 previsões por faixa):
+
+| Faixa | Brier | Sem informação (taxa média) | Eventos |
+|---|---|---|---|
+| Título | 0,035 | 0,048 | 20 |
+| G4 | 0,083 | 0,160 | 80 |
+| G6 | 0,093 | 0,210 | 120 |
+| Z4 | 0,109 | 0,160 | 80 |
+
+Faixa de 80% dos pontos finais contém o real em 78% dos casos.
+
+Calibração:
+- **G4/G6 e título**: boa onde há amostra (5–60%). Título tem só 20 eventos; acima de 60% há 4 casos (um erro: Botafogo 2023, 83% após 29 rodadas).
+- **Z4**: o rebaixamento é mais aleatório que o modelo acha. Previsões de 5–20% aconteceram 18%; de 60–80%, 54%. Na página, mostrar Z4 com aviso e sem casas decimais; considerar encolher essas probabilidades se a amostra de 2026 confirmar.
+
+Veredito: publicável como estimativa, com faixas e probabilidades arredondadas, nunca como número único. Próximo: rodar 2026 inteira como teste final às cegas (os parâmetros estão fixados), carregar `liga_jogos` na carga diária e desenhar a página.
