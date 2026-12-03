@@ -13,11 +13,18 @@ idade do jogo e penalidade (ridge) puxando cada time para um valor prévio
 """
 from dataclasses import dataclass
 
+import math
+
 import numpy as np
 from scipy.optimize import minimize
-from scipy.stats import poisson
 
 GOLS_MAX = 10
+_FAT = np.array([math.factorial(k) for k in range(GOLS_MAX + 1)], float)
+_K = np.arange(GOLS_MAX + 1)
+
+
+def _pmf(lam):
+    return np.exp(-lam) * lam ** _K / _FAT
 
 
 def matriz_chutes(e):
@@ -66,28 +73,35 @@ class Forcas:
         return np.exp(self.mu + h + am - dv), np.exp(self.mu + av - dm)
 
 
-def ajustar(jogos, ate, cfg, pesos_chutes, previo=None):
+class Base:
+    """Jogos em arrays (uma linha por time por jogo), montados uma vez por configuração."""
+    def __init__(self, jogos, cfg, pesos_chutes):
+        self.times = sorted({j.mandante for j in jogos} | {j.visitante for j in jogos})
+        self.idx = {t: i for i, t in enumerate(self.times)}
+        a, d, y, h, t = [], [], [], [], []
+        for j in jogos:
+            for at, de, g, e, casa in ((j.mandante, j.visitante, j.gols_m, j.est_m, not j.neutro),
+                                       (j.visitante, j.mandante, j.gols_v, j.est_v, False)):
+                if e is None:
+                    alvo = g
+                else:
+                    alvo = cfg.peso_chutes * float(np.dot(matriz_chutes(e), pesos_chutes)) + (1 - cfg.peso_chutes) * g
+                a.append(self.idx[at]); d.append(self.idx[de]); y.append(alvo); h.append(casa)
+                t.append(j.data.timestamp() / 86400)
+        self.a, self.d, self.y = np.array(a), np.array(d), np.array(y)
+        self.h, self.t = np.array(h, float), np.array(t)
+
+
+def ajustar(jogos, ate, cfg, pesos_chutes, previo=None, base=None):
     """Ajusta forças com os jogos anteriores à data `ate`."""
     previo = previo or {}
-    usados = [j for j in jogos if j.data < ate]
-    times = sorted({j.mandante for j in usados} | {j.visitante for j in usados} | set(previo))
-    idx = {t: i for i, t in enumerate(times)}
+    base = base or Base(jogos, cfg, pesos_chutes)
+    idade = ate.timestamp() / 86400 - base.t
+    sel = (idade > 0) & (idade < cfg.meia_vida * 10)
+    atk_i, def_i, alvo, casa = base.a[sel], base.d[sel], base.y[sel], base.h[sel]
+    peso = 0.5 ** (idade[sel] / cfg.meia_vida)
+    times = base.times
     n = len(times)
-    atk_i, def_i, alvo, peso, casa = [], [], [], [], []
-    for j in usados:
-        idade = (ate - j.data).total_seconds() / 86400
-        w = 0.5 ** (idade / cfg.meia_vida)
-        if w < 1e-3:
-            continue
-        for a, d, g, e, h in ((j.mandante, j.visitante, j.gols_m, j.est_m, not j.neutro),
-                              (j.visitante, j.mandante, j.gols_v, j.est_v, False)):
-            if e is None:
-                y = g
-            else:
-                y = cfg.peso_chutes * float(np.dot(matriz_chutes(e), pesos_chutes)) + (1 - cfg.peso_chutes) * g
-            atk_i.append(idx[a]); def_i.append(idx[d]); alvo.append(y); peso.append(w); casa.append(h)
-    atk_i, def_i = np.array(atk_i), np.array(def_i)
-    alvo, peso, casa = np.array(alvo), np.array(peso), np.array(casa, float)
     pa = np.array([previo.get(t, (0.0, 0.0))[0] for t in times])
     pd = np.array([previo.get(t, (0.0, 0.0))[1] for t in times])
 
@@ -111,8 +125,7 @@ def ajustar(jogos, ate, cfg, pesos_chutes, previo=None):
 
 def probabilidades(lm, lv, inflar_empate=0.0):
     """P(vitória mandante), P(empate), P(vitória visitante) e a matriz de placares."""
-    g = np.arange(GOLS_MAX + 1)
-    M = np.outer(poisson.pmf(g, lm), poisson.pmf(g, lv))
+    M = np.outer(_pmf(lm), _pmf(lv))
     if inflar_empate:
         M[np.diag_indices_from(M)] *= 1 + inflar_empate
     M /= M.sum()

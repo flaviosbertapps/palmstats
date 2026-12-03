@@ -18,7 +18,7 @@ import numpy as np
 
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
 from liga import ler  # noqa: E402
-from modelo import Config, ajustar, ajustar_pesos_chutes, probabilidades  # noqa: E402
+from modelo import Base, Config, ajustar, ajustar_pesos_chutes, probabilidades  # noqa: E402
 
 MARCOS = (5, 10, 19, 29)
 
@@ -41,7 +41,7 @@ def tabela(jogos):
     return pts, jg
 
 
-def previo_temporada(todos, temp, cfg, pesos):
+def previo_temporada(todos, temp, cfg, pesos, base):
     """Promovidos começam na média das forças finais dos 4 rebaixados da temporada anterior."""
     ant = [j for j in todos if j.temporada == temp - 1]
     atual = {j.mandante for j in todos if j.temporada == temp}
@@ -49,7 +49,7 @@ def previo_temporada(todos, temp, cfg, pesos):
         return {}
     pts, _ = tabela(ant)
     rebaixados = sorted(pts, key=pts.get)[:4]
-    f = ajustar(todos, min(j.data for j in todos if j.temporada == temp), cfg, pesos)
+    f = ajustar(todos, min(j.data for j in todos if j.temporada == temp), cfg, pesos, base=base)
     media = tuple(np.mean([f.get(t)[k] for t in rebaixados]) for k in (0, 1))
     promovidos = atual - {j.mandante for j in ant}
     return {t: media for t in promovidos}
@@ -64,7 +64,8 @@ def rodar(todos, temporadas, cfg):
             continue
         hist = [j for j in todos if j.temporada < temp]
         pesos = ajustar_pesos_chutes(hist)
-        previo = previo_temporada(todos, temp, cfg, pesos)
+        base = Base(todos, cfg, pesos)
+        previo = previo_temporada(todos, temp, cfg, pesos, base)
         freq = np.bincount([resultado(j) for j in hist], minlength=3) / len(hist)
         datas = sorted({j.data.date() for j in jt})
         prob = {}
@@ -74,7 +75,7 @@ def rodar(todos, temporadas, cfg):
             do_dia = [j for j in jt if j.data.date() == d]
             ate = min(j.data for j in do_dia)
             jogados = [j for j in jt if j.data < ate]
-            f = ajustar(todos, ate, cfg, pesos, previo)
+            f = ajustar(todos, ate, cfg, pesos, previo, base)
             for j in do_dia:
                 p, _ = probabilidades(*f.lambdas(j.mandante, j.visitante, j.neutro), cfg.inflar_empate)
                 prob[j.id] = p
@@ -112,12 +113,13 @@ def main():
 
     if a.grade:
         val = range(2017, 2021)
+        from concurrent.futures import ProcessPoolExecutor
+        cfgs = [Config(*c) for c in itertools.product((90, 180, 365), (0.0, 0.5, 0.8, 1.0), (1.0, 4.0, 10.0), (0.0, 0.1))]
         res = []
-        for mv, pc, rg, ie in itertools.product((90, 180, 365), (0.0, 0.5, 0.8, 1.0), (1.0, 4.0, 10.0), (0.0, 0.1)):
-            cfg = Config(mv, pc, rg, ie)
-            m, _, n = rodar(todos, val, cfg)
-            res.append((m["rps"], m["ll"], cfg))
-            print(f"{cfg}  RPS {m['rps']:.4f}  LL {m['ll']:.4f}", flush=True)
+        with ProcessPoolExecutor() as ex:
+            for cfg, (m, _, n) in zip(cfgs, ex.map(rodar, [todos] * len(cfgs), [val] * len(cfgs), cfgs)):
+                res.append((m["rps"], m["ll"], cfg))
+                print(f"{cfg}  RPS {m['rps']:.4f}  LL {m['ll']:.4f}", flush=True)
         res.sort(key=lambda r: r[0])
         print("\nMelhores (validação 2017–2020):")
         for r in res[:5]:
