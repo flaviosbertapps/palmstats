@@ -41,7 +41,7 @@ def tabela(jogos):
     return pts, jg
 
 
-def previo_temporada(todos, temp, cfg, pesos, base):
+def previo_temporada(todos, temp, cfg, pesos, base, fator=1.0):
     """Promovidos começam na média das forças finais dos 4 rebaixados da temporada anterior."""
     ant = [j for j in todos if j.temporada == temp - 1]
     atual = {j.mandante for j in todos if j.temporada == temp}
@@ -50,7 +50,7 @@ def previo_temporada(todos, temp, cfg, pesos, base):
     pts, _ = tabela(ant)
     rebaixados = sorted(pts, key=pts.get)[:4]
     f = ajustar(todos, min(j.data for j in todos if j.temporada == temp), cfg, pesos, base=base)
-    media = tuple(np.mean([f.get(t)[k] for t in rebaixados]) for k in (0, 1))
+    media = tuple(fator * np.mean([f.get(t)[k] for t in rebaixados]) for k in (0, 1))
     promovidos = atual - {j.mandante for j in ant}
     return {t: media for t in promovidos}
 
