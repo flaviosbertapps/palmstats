@@ -81,3 +81,28 @@ Regra geral: comparar com a própria linha de base do time/jogador e com faixa d
 3. **Estreia**: aproveitamento, ritmo vs. campanhas de título, pendurados, destaques.
 4. **~5ª rodada**: projeção, se o backtest passou.
 5. **Depois**: alertas, validados contra 2026.
+
+## Backtest com ESPN (03/12/2026)
+
+Dados: `coleta/espn_liga.py` baixou os 380 jogos de cada temporada 2015–2025 (resumos em `dados/brutos/espn_liga/`). A temporada é lida do cabeçalho do jogo (2020 terminou em fev/2021). Jogos sem estatística (chutes = 0 para os dois lados) usam só gols: 6 (2015), 24 (2016), 68 (2020), 36 (2021), 42 (2025), poucos nos demais anos.
+
+Código: `analise/liga.py` (leitura), `analise/modelo.py` (forças + probabilidades), `analise/backtest.py`.
+Indicador de chutes = pesos ajustados por mínimos quadrados sobre chutes no gol sem pênalti, demais chutes e pênaltis cobrados (≈ 0,25 por chute no gol, ≈ 0 por chute para fora, ≈ 1 por pênalti).
+
+Protocolo: parâmetros escolhidos em 2017–2020 (meia-vida 90/180/365 dias, peso dos chutes 0/0,5/0,8/1, ridge 1/4/10, inflação de empates 0/0,1); resultado medido em **2021–2025 (1.899 jogos, fora da escolha)**. A cada data, ajuste só com jogos anteriores.
+
+| Modelo (2021–2025) | RPS | log-loss | Erro dos pontos finais após 5 / 10 / 19 / 29 rodadas |
+|---|---|---|---|
+| Frequência histórica (V/E/D) | 0,2204 | 1,0600 | – |
+| Pontos por jogo extrapolado | – | – | 16,8 / 10,4 / 6,0 / 3,4 |
+| Só gols (meia-vida 365, ridge 4) | **0,2087** | 1,0243 | **8,3 / 7,0 / 5,1 / 3,3** |
+| Gols + chutes 50/50 (meia-vida 180, ridge 1) | 0,2087 | 1,0243 | 8,6 / 7,1 / 5,2 / 3,4 |
+| Só chutes | 0,2100 | 1,0282 | – |
+
+Conclusões:
+- O modelo bate os dois modelos simples: ~5% melhor que a frequência por jogo e, nas projeções de pontos, erro bem menor até o meio do campeonato (no começo, metade do erro de "pontos por jogo"). Perto do fim, os dois se igualam, como esperado.
+- **Contagem de chutes não acrescenta nada aos gols** e, sozinha, é pior. Chute sem qualidade (distância, ângulo, tipo) é sinal fraco. Isso **não** mostra que xG seria inútil: o xG mede justamente a qualidade que falta aqui. A pergunta "quanto o xG ganharia" continua sem resposta com os dados disponíveis.
+- Decisão prática: usar o modelo **só com gols** (mais simples, mesmo desempenho). Os chutes ficam para exibição, não para a projeção.
+- Limites: sem comparação com odds de mercado; empates não precisaram de ajuste (inflação 0,1 não melhorou).
+
+Próximos passos: simulação Monte Carlo (P título/G4/rebaixamento) e checagem de calibração dessas probabilidades no mesmo período; depois, carga em `liga_jogos` e página.
