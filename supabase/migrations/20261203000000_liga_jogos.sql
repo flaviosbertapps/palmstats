@@ -1,9 +1,9 @@
 -- Jogos da liga inteira (todos os times), para o modelo de projeção do
--- Brasileirão. Fonte inicial: API-Football (backtest 2022–2024, plano Free).
+-- Brasileirão (fonte: ESPN, coleta/espn_liga.py).
 -- Separada de `partidas`: não segue as regras de participações e eventos.
 -- Sem política de leitura: uso interno até decidir o que o site mostra.
 create table liga_jogos (
-  fonte            text not null,          -- 'api-football'
+  fonte            text not null,          -- 'espn'
   fonte_id         bigint not null,
   competicao       text not null,          -- 'brasileirao'
   temporada        int not null,
