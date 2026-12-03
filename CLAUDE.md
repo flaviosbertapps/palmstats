@@ -91,7 +91,8 @@ Convenções:
 - 784 partidas (2015–2025) no Supabase, 224 jogadores, 47 correções aplicadas, **26 itens pendentes na revisão** (todos `sem_par_wikidata`: apelidos e jogadores da base).
 - Site publicado na Vercel com as 10 páginas.
 - **Carga diária**: passou de 21 a 25/11 e **falhou em 26/11** porque `supabase/setup-cli` com `version: latest` estourou o limite de requisições da API do GitHub. A versão foi fixada em `3.2.0`.
-- **Lentidão conhecida**: cada execução diária leva de 30 a 40 minutos, porque `normalizar.py` reprocessa **todos** os brutos do cache (2015 em diante), linha por linha pela rede. A correção é carregar só as temporadas coletadas na execução e/ou gravar em lote.
+- **Carga acelerada (04/12/2026)**: `normalizar.py` e `xg.py` gravam em modo *pipeline* do psycopg (sem esperar resposta por linha). Teste local com 25 ms de latência por sentido: 2.036 s → 97 s para 855 partidas, banco idêntico.
+- **FotMob fora do ar para nós desde 02/12/2026** (401, exige cabeçalho assinado `x-mas`). O workflow `fotmob-status.yml` testa toda segunda e abre issue se voltar. Não contornar a assinatura.
 - **Temporada 2026**: a carga diária coleta o ano corrente, mas `dados/manual/tecnicos.csv` e a validação foram feitos sobre 2015–2025. Confira 2026 antes de divulgar números dela.
 - O `npm audit` ainda aponta o `postcss` embutido no Next (só no build); a correção exige migrar para o Next 16.
 
@@ -105,7 +106,7 @@ Convenções:
 ## Próximos passos candidatos (nenhum decidido)
 
 1. Olhar o analytics depois de 2 ou 3 semanas antes de investir mais em interface.
-2. Acelerar a carga diária (ver "Lentidão conhecida").
+2. Seção do Brasileirão 2027 (ver `docs/brasileirao-2027.md`; modelo validado, falta carga de `liga_jogos` e página).
 3. Expandir para 2008–2014, com a regra "titulares ≠ 11 → revisão" e mais trabalho de casamento com a Wikidata.
 4. Página "neste dia" própria (conteúdo diário para redes) e links compartilháveis com imagem de prévia no explorador e no comparador.
 5. Mapa de gols (a posição do chute existe nos eventos) e "marcas próximas".
