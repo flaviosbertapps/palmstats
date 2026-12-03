@@ -91,7 +91,7 @@ def main():
     time_ = json.loads((raiz / "time.json").read_text())
     jogos = [f for f in time_["fixtures"]["allFixtures"]["fixtures"] if f.get("status", {}).get("finished")]
     revisoes = []
-    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn, conn.pipeline():
         c = conn.cursor()
         c.execute("delete from xg_finalizacao")
         c.execute("delete from xg_participacao")

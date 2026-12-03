@@ -1,0 +1,44 @@
+name: fotmob-status
+
+# Desde 02/12/2026 o FotMob recusa chamadas sem o cabeçalho assinado `x-mas`
+# (HTTP 401). Este teste semanal chama o mesmo endpoint da carga, sem
+# assinatura; se voltar a responder, abre uma issue (o GitHub avisa por e-mail).
+# Não contorna a proteção: só verifica se ela foi retirada.
+on:
+  schedule:
+    - cron: "23 14 * * 1"   # segundas, 11:23 em Brasília
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  teste:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Chama o FotMob
+        id: teste
+        run: |
+          codigo=$(curl -s -o corpo.json -w '%{http_code}' \
+            -A "Mozilla/5.0 (palmstats; projeto de torcedor, sem fins comerciais)" \
+            "https://www.fotmob.com/api/data/teams?id=10283&ccode3=BRA" || echo 000)
+          tamanho=$(wc -c < corpo.json 2>/dev/null || echo 0)
+          echo "HTTP $codigo, $tamanho bytes"
+          if [ "$codigo" = "200" ] && [ "$tamanho" -gt 1000 ]; then
+            echo "voltou=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=FotMob::Ainda indisponível (HTTP $codigo)"
+          fi
+      - name: Abre issue
+        if: steps.teste.outputs.voltou == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          titulo="FotMob voltou a responder sem assinatura"
+          if gh issue list -R "$GITHUB_REPOSITORY" --state open --search "$titulo in:title" --json number -q '.[].number' | grep -q .; then
+            echo "Issue já aberta"; exit 0
+          fi
+          gh issue create -R "$GITHUB_REPOSITORY" --title "$titulo" --body "O teste semanal recebeu HTTP 200 do endpoint de time do FotMob em $(date -u +%F).
+
+          Próximos passos: conferir se a carga diária voltou a gravar xG (passo \"Coleta FotMob\") e testar o endpoint de liga (\`leagues?id=268\`) para o xG do Brasileirão inteiro (ver docs/brasileirao-2027.md)."
