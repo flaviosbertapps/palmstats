@@ -129,3 +129,16 @@ Calibração:
 - **Z4**: o rebaixamento é mais aleatório que o modelo acha. Previsões de 5–20% aconteceram 18%; de 60–80%, 54%. Na página, mostrar Z4 com aviso e sem casas decimais; considerar encolher essas probabilidades se a amostra de 2026 confirmar.
 
 Veredito: publicável como estimativa, com faixas e probabilidades arredondadas, nunca como número único. Próximo: rodar 2026 inteira como teste final às cegas (os parâmetros estão fixados), carregar `liga_jogos` na carga diária e desenhar a página.
+
+## Teste às cegas em 2026 (04/12/2026, dia seguinte ao fim do campeonato)
+
+Parâmetros congelados (só gols, meia-vida 365, ridge 4, ruído 0,15, promovidos 0,25). 380 jogos, todos com estatística.
+
+- Por jogo: RPS 0,2051 (frequência histórica 0,2187). O modelo gols + chutes teve 0,2039, melhor em uma temporada só; em 2021–2025 os dois empataram. Manter só gols, reavaliar com 2027.
+- Pontos finais, erro médio após 5/10/19/29 rodadas: 7,7 / 6,1 / 5,5 / 3,2 (pontos por jogo: 17,3 / 11,3 / 6,5 / 3,4).
+- Brier: título 0,033 (sem informação 0,048), G4 0,070 (0,160), G6 0,091 (0,210), Z4 0,108 (0,160). Faixa de 80% dos pontos contém o real em 82%.
+- Acertos: Flamengo × Palmeiras como disputa do título desde a 5ª rodada (42% e 32%); Remo e Chapecoense no Z4 cedo.
+- Erros: **Cruzeiro** (3º, 72 pts) projetado em 48–55 pts até a 19ª rodada; **Botafogo** (17º, 43 pts) projetado em 56–61 pts e 22–41% de G4 até a 19ª. Times que mudam de patamar no meio do ano demoram a ser captados (meia-vida de 365 dias pesa o ano anterior).
+- Z4: 4 dos 33 times com menos de 5% caíram ou ficaram perto disso, de novo sugerindo que o rebaixamento é mais incerto que o modelo diz. Amostra de 16 eventos: não justifica mexer.
+
+Veredito: confirma o backtest. Publicar com faixas, probabilidades arredondadas e avisos (Z4; virada de patamar no meio do ano).
