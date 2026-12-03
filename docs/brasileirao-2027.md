@@ -29,6 +29,8 @@ Desde **02/12/2026** toda chamada a `www.fotmob.com/api/data/*` responde **401**
 | C. Fonte paga/cadastrada (API-Football, etc.) | Uso permitido | Contraria "sem custos" se o plano gratuito não trouxer xG; precisa testar |
 | D. Coleta manual/semiautomática fora do datacenter | Sem contornar nada | Trabalho recorrente; não escala para 380 jogos |
 
+**football-data.org testada em 03/12/2026 (conta gratuita):** traz o Brasileirão (380 jogos de 2025, placar, rodada, intervalo), mas nenhuma estatística de jogo: sem xG, chutes ou escalação. Descartada para xG; o placar a ESPN já dá.
+
 Sem xG da liga, a projeção fica suspensa (decisão do dono). As partes 1, 3, 4 (com o xG que existir) e 5 seguem possíveis.
 
 ## Dados necessários
