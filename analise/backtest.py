@@ -126,7 +126,7 @@ def main():
             print(f"  RPS {r[0]:.4f} LL {r[1]:.4f} {r[2]}")
         return
 
-    for nome, cfg in (("chutes+gols", Config()), ("só gols", Config(peso_chutes=0.0))):
+    for nome, cfg in (("chutes+gols", Config(180, 0.5, 1.0)), ("só gols", Config(365, 0.0, 4.0))):
         m, e, n = rodar(todos, range(a.de, a.ate + 1), cfg)
         print(f"\n== {nome} {cfg} — {n} jogos, {a.de}–{a.ate}")
         print(f"RPS {m['rps']:.4f} (frequência histórica {m['rps_freq']:.4f})   "
