@@ -6,6 +6,10 @@ normalizador casa depois pelo nome.
 
 Uso:  python coleta/wikidata.py --saida dados/brutos   (depois de coleta/espn.py)
 Grava <saida>/wikidata/jogadores.json
+
+Cache: <saida>/wikidata/por_data.json guarda a resposta de cada data. Só são
+consultadas as datas novas e as com mais de VALIDADE dias (para pegar edições
+da Wikidata aos poucos); antes, toda execução refazia todas as consultas.
 """
 import argparse
 import datetime as dt
@@ -14,6 +18,8 @@ import pathlib
 import time
 
 import requests
+
+VALIDADE = 30  # dias
 
 CONSULTA = """
 SELECT ?p ?nomePt ?nomeEn ?nomeCompleto ?nasc ?espn ?pal WHERE {
@@ -39,9 +45,16 @@ def main():
             d = dt.date.fromisoformat(n)
             datas |= {d + dt.timedelta(days=k) for k in (-1, 0, 1)}
     datas = sorted(datas)
-    out = {}
-    for i in range(0, len(datas), 15):
-        lote = " ".join(f'"{d}T00:00:00Z"^^xsd:dateTime' for d in datas[i:i + 15])
+    arq_cache = raiz / "wikidata" / "por_data.json"
+    cache = json.loads(arq_cache.read_text()) if arq_cache.exists() else {}
+    hoje = dt.date.today()
+    vencida = lambda d: (d not in cache
+                         or (hoje - dt.date.fromisoformat(cache[d]["em"])).days > VALIDADE)
+    faltam = [d for d in datas if vencida(str(d))]
+    print(f"{len(datas)} datas; {len(faltam)} a consultar (novas ou com mais de {VALIDADE} dias)")
+    for i in range(0, len(faltam), 15):
+        lote_datas = faltam[i:i + 15]
+        lote = " ".join(f'"{d}T00:00:00Z"^^xsd:dateTime' for d in lote_datas)
         for tentativa in range(5):
             try:
                 r = requests.get("https://query.wikidata.org/sparql",
@@ -54,7 +67,17 @@ def main():
                 if tentativa == 4:
                     raise
                 time.sleep(5 * (tentativa + 1))
+        por_data = {str(d): [] for d in lote_datas}
         for b in linhas:
+            por_data.setdefault(b["nasc"]["value"][:10], []).append(b)
+        for d, bs in por_data.items():
+            cache[d] = {"em": str(hoje), "linhas": bs}
+        arq_cache.parent.mkdir(parents=True, exist_ok=True)
+        arq_cache.write_text(json.dumps(cache, ensure_ascii=False))
+        time.sleep(1)
+    out = {}
+    for d in datas:
+        for b in cache.get(str(d), {}).get("linhas", []):
             qid = b["p"]["value"].rsplit("/", 1)[1]
             o = out.setdefault(qid, {"qid": qid, "nascimentos": set(), "palmeiras": False})
             for k in ("nomeCompleto", "espn"):
@@ -65,7 +88,6 @@ def main():
                 o["nome"] = nome["value"]
             o["nascimentos"].add(b["nasc"]["value"][:10])
             o["palmeiras"] |= "pal" in b
-        time.sleep(1)
     for o in out.values():
         o["nascimentos"] = sorted(o["nascimentos"])
     dest = raiz / "wikidata" / "jogadores.json"
