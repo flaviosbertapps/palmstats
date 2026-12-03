@@ -403,11 +403,15 @@ def main():
         sys.exit(__doc__)
     with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
         c = Carga(conn, sys.argv[1])
-        c.carregar_competicoes()
-        c.carregar_tecnicos()
-        c.carregar_jogadores()
-        n = c.carregar_partidas()
-        c.gravar_revisoes()
+        # Pipeline: os comandos seguem para o banco sem esperar a resposta de cada
+        # um (só sincroniza onde o código lê um resultado, como os IDs do upsert).
+        # Antes era uma ida e volta pela rede por linha gravada: 30–40 min por carga.
+        with conn.pipeline():
+            c.carregar_competicoes()
+            c.carregar_tecnicos()
+            c.carregar_jogadores()
+            n = c.carregar_partidas()
+            c.gravar_revisoes()
         aplicadas, erros = correcoes.aplicar(conn, RAIZ / "dados/manual/correcoes.csv")
         for e in erros:
             print(f"::warning title=Correção inválida::{e}")
