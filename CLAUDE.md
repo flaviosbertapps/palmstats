@@ -1,7 +1,7 @@
 # PalmStats: contexto para novas conversas
 
 > Resumo do projeto até 27/11/2026. Este arquivo é carregado automaticamente pelo Claude Code. Mantenha-o atualizado quando algo estrutural mudar.
-> Detalhes: `docs/planejamento.md` (visão original), `docs/prova-de-dados.md` (teste de fontes), `docs/banco.md` (schema e regras), `docs/produto.md` (páginas, curiosidades, deploy).
+> Detalhes: `docs/brasileirao-2027.md` (seção do Brasileirão 2027; FotMob com 401 desde 02/12/2026), `docs/planejamento.md` (visão original), `docs/prova-de-dados.md` (teste de fontes), `docs/banco.md` (schema e regras), `docs/produto.md` (páginas, curiosidades, deploy).
 
 ## O que é
 
