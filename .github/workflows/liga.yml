@@ -1,0 +1,44 @@
+name: liga
+
+# Backtest do Brasileirão: jogos e xG da liga inteira pela API-Football.
+# Plano Free (100 requisições/dia, temporadas 2022–2024): cada execução gasta
+# a cota do dia e para; ~12 dias para as três temporadas.
+# Requer o secret API_FOOTBALL_KEY, além do SUPABASE_DB_URL.
+on:
+  schedule:
+    - cron: "41 4 * * *"   # depois da virada da cota (00:00 UTC), longe da carga principal
+  workflow_dispatch:
+    inputs:
+      temporadas:
+        description: "Temporadas separadas por espaço"
+        required: false
+        default: "2022 2023 2024"
+
+concurrency: liga
+
+jobs:
+  liga:
+    if: vars.CARGA_ATIVA == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: ${{ secrets.SUPABASE_DB_URL }}
+      API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r coleta/requirements.txt
+      - name: Confere secrets
+        run: |
+          if [ -z "$API_FOOTBALL_KEY" ]; then echo "::error::Secret API_FOOTBALL_KEY não configurado"; exit 1; fi
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.2.0
+      - name: Migrations
+        run: supabase db push --db-url "$DATABASE_URL" --include-all --yes
+      - name: Coleta API-Football
+        run: python coleta/apifootball.py --temporadas ${TEMPORADAS:-2022 2023 2024}
+        env:
+          TEMPORADAS: ${{ inputs.temporadas }}
