@@ -142,3 +142,10 @@ Parâmetros congelados (só gols, meia-vida 365, ridge 4, ruído 0,15, promovido
 - Z4: 4 dos 33 times com menos de 5% caíram ou ficaram perto disso, de novo sugerindo que o rebaixamento é mais incerto que o modelo diz. Amostra de 16 eventos: não justifica mexer.
 
 Veredito: confirma o backtest. Publicar com faixas, probabilidades arredondadas e avisos (Z4; virada de patamar no meio do ano).
+
+## Produção (04/12/2026)
+
+- Carga diária: `coleta/espn_liga.py` (ano corrente) → `coleta/liga.py` grava `liga_jogos` (inclui jogos ainda não disputados) → `analise/projetar.py` grava `liga_projecoes` (uma linha por time por data-base; data-base = último dia com jogo encerrado, horário de Brasília).
+- Disparo manual com `projecao_historica` recalcula todas as datas-base da temporada (usado para preencher 2026).
+- Adiado remarcado: o confronto já encerrado na temporada não conta como pendente.
+- Antes do primeiro jogo de 2027, a projeção usa só as forças do fim de 2026 (e promovidos em 25% da força dos rebaixados).
