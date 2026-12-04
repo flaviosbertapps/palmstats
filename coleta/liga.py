@@ -67,12 +67,31 @@ def linhas(raiz):
             }
 
 
+def anexar_xg(rows, raiz):
+    """xG do FotMob (coleta/fotmob_liga.py) casado com os jogos da ESPN; ver analise/liga.anexar_xg."""
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "analise"))
+    from liga import Jogo, anexar_xg as casar
+    jogos = {r["fonte_id"]: Jogo(id=str(r["fonte_id"]), temporada=r["temporada"], data=r["data"], neutro=r["neutro"],
+                                 mandante=str(r["mandante_fonte_id"]), visitante=str(r["visitante_fonte_id"]),
+                                 nome_m=r["mandante"], nome_v=r["visitante"], gols_m=r["gols_mandante"],
+                                 gols_v=r["gols_visitante"], est_m=None, est_v=None)
+             for r in rows if r["gols_mandante"] is not None}
+    casados, sem_par = casar(list(jogos.values()), raiz)
+    for r in rows:
+        j = jogos.get(r["fonte_id"])
+        r["xg_mandante"], r["xg_visitante"] = (j.xg_m, j.xg_v) if j else (None, None)
+    return casados, sem_par
+
+
 def main():
     if len(sys.argv) != 2 or "DATABASE_URL" not in os.environ:
         sys.exit(__doc__)
     n = 0
+    rows = list(linhas(sys.argv[1]))
+    casados, sem_par = anexar_xg(rows, sys.argv[1])
+    print(f"liga: xG do FotMob em {casados} jogos ({sem_par} do FotMob sem par na ESPN)")
     with psycopg.connect(os.environ["DATABASE_URL"]) as conn, conn.pipeline():
-        for r in linhas(sys.argv[1]):
+        for r in rows:
             cols = list(r)
             conn.execute(
                 f"insert into liga_jogos ({', '.join(cols)}) values ({', '.join(['%s'] * len(cols))}) "

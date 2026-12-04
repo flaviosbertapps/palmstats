@@ -1,8 +1,9 @@
 """Projeção diária do Brasileirão: lê `liga_jogos`, simula o restante da temporada
 e grava `liga_projecoes`.
 
-Usa o modelo validado em docs/brasileirao-2027.md (só gols, meia-vida 365 dias,
-ridge 4, ruído 0,15 nas forças, promovidos em 25% da força dos rebaixados).
+Usa o modelo validado em docs/brasileirao-2027.md: alvo = 70% xG do FotMob +
+30% gols (só gols quando o jogo não tem xG), meia-vida 180 dias, ridge 1, ruído
+0,10 nas forças, promovidos em 25% da força dos rebaixados.
 
 Uso:
   DATABASE_URL=... python analise/projetar.py                  # temporada mais recente, data-base de hoje
@@ -21,23 +22,28 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from backtest import tabela  # noqa: E402
 from liga import Jogo  # noqa: E402
 from modelo import Base, ajustar  # noqa: E402
-from simulacao import CFG, FATOR_PROMOVIDOS, simular  # noqa: E402
+from modelo import Config  # noqa: E402
+from simulacao import FATOR_PROMOVIDOS, simular  # noqa: E402
+
+CFG = Config(meia_vida=180, peso_chutes=0.7, ridge=1.0, indicador="xg")
 
 BRT = timezone(timedelta(hours=-3))
 FINAIS = ("STATUS_FULL_TIME", "STATUS_FINAL_AET", "STATUS_FINAL_PEN")
 SIMS = 10000
-RUIDO = 0.15
+RUIDO = 0.10
 
 
 def ler(conn):
     finais, pendentes = [], []
     for r in conn.execute("""
         select fonte_id, temporada, data, neutro, mandante_fonte_id, visitante_fonte_id,
-               mandante, visitante, gols_mandante, gols_visitante, status
+               mandante, visitante, gols_mandante, gols_visitante, status, xg_mandante, xg_visitante
         from liga_jogos where competicao = 'brasileirao' order by data, fonte_id"""):
         j = Jogo(id=str(r[0]), temporada=r[1], data=r[2], neutro=r[3],
                  mandante=str(r[4]), visitante=str(r[5]), nome_m=r[6], nome_v=r[7],
-                 gols_m=r[8], gols_v=r[9], est_m=None, est_v=None)
+                 gols_m=r[8], gols_v=r[9], est_m=None, est_v=None,
+                 xg_m=float(r[11]) if r[11] is not None else None,
+                 xg_v=float(r[12]) if r[12] is not None else None)
         (finais if r[10] in FINAIS else pendentes).append(j)
     # Adiado que já foi remarcado aparece de novo com outro id: o confronto
     # (mandante, visitante) já encerrado na temporada não fica pendente.

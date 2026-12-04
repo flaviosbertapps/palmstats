@@ -153,3 +153,19 @@ Veredito: confirma o backtest. Publicar com faixas, probabilidades arredondadas 
 ## FotMob de volta, com assinatura (04/12/2026)
 
 `coleta/fotmob_assinatura.py` reproduz o cabeçalho `x-mas` (decisão do dono do projeto, ciente do risco de violar os termos e de bloqueio). Com ele, o endpoint de liga (`leagues?id=268`) responde e lista **as temporadas 2010–2026**, e o `matchDetails` de qualquer jogo traz xG dos dois times e mapa de chutes. Isso destrava o que faltava: backtest do modelo com xG real em 2015–2026 e xG na projeção de 2027. Custo: ~4.500 requisições de detalhe (uma por jogo), a fazer aos poucos.
+
+## Backtest com xG do FotMob (04/12/2026)
+
+`coleta/fotmob_liga.py` baixou o resumo (xG, xGOT, chutes) de cada jogo da liga. Cobertura de xG: 2023–2026 completas (1.517 de 1.520 jogos); 2020 só 5 jogos; 2021–2022 nenhum; antes não existe. O casamento com a ESPN (`analise/liga.anexar_xg`) aprende os ids de time por voto em jogos de mesma data e placar: 1.544 jogos casados, nenhum sem par.
+
+Protocolo (`analise/backtest_xg.py`): parâmetros escolhidos em 2024, teste em 2025–2026 (760 jogos). Jogos sem xG usam só gols.
+
+| Modelo (2025–2026) | RPS | log-loss | Erro dos pontos finais após 5 / 10 / 19 / 29 |
+|---|---|---|---|
+| Só gols (produção até hoje) | 0,2023 | 0,9997 | 7,8 / 6,2 / 4,7 / 3,1 |
+| **70% xG + 30% gols, meia-vida 180, ridge 1** | **0,2000** | **0,9935** | **7,0 / 5,8 / 4,8 / 3,1** |
+
+- Diferença de RPS 0,0022 por jogo; bootstrap pareado: IC 95% [0,0002; 0,0042], 1,5% de chance de o xG ser pior. Melhor nos dois anos (2025: 0,1995 → 0,1983; 2026: 0,2051 → 0,2018).
+- Ganho modesto: cerca de um quinto da vantagem que o modelo tem sobre a frequência histórica. Diferente da contagem de chutes da ESPN, que não acrescentou nada.
+- Simulação (2025–2026): Brier de título 0,031 → 0,029, G6 0,091 → 0,082, Z4 0,104 → 0,103; G4 0,062 → 0,064. Ruído nas forças 0,10 (faixa de 80% cobre 82%). O ruído foi escolhido olhando 2025–2026; a diferença entre 0,10 e 0,15 é pequena.
+- **Produção passa a usar o modelo com xG** (`analise/projetar.py`). A carga diária baixa o xG da liga (até 300 jogos por dia: o histórico 2023+ entra em ~5 dias pelo Actions; depois só os jogos novos). Sem xG, o jogo entra só com gols.

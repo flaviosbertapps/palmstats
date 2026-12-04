@@ -71,6 +71,12 @@ jobs:
           DE: ${{ inputs.de }}
           ATE: ${{ inputs.ate }}
 
+      # xG de todos os jogos do Brasileirão (FotMob, com assinatura). Até 300
+      # jogos por dia: o histórico 2023+ entra aos poucos; depois, só os novos.
+      - name: Coleta FotMob (xG da liga)
+        continue-on-error: true
+        run: python coleta/fotmob_liga.py --de 2023 --ate "$(date -u +%Y)" --saida dados/brutos --max 300
+
       - name: Coleta Wikidata
         run: python coleta/wikidata.py --saida dados/brutos
 
