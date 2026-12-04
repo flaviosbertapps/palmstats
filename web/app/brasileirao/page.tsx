@@ -100,7 +100,7 @@ export default async function Brasileirao() {
       <h1>Brasileirão {temp}: projeção</h1>
       <p className="aviso">
         {encerrado ? "Campeonato encerrado: o gráfico mostra como as chances evoluíram ao longo do ano." : comecou ? `Jogos até ${dia(ref.data_base, true)}.` : "Antes da 1ª rodada: projeção feita só com a força dos times no fim da temporada anterior."}
-        {" "}Probabilidades de 10 mil simulações do restante do campeonato, com a força de ataque e defesa de cada time estimada pelos gols de todos os jogos da Série A desde 2015 (os mais recentes pesam mais).{" "}
+        {" "}Probabilidades de 10 mil simulações do restante do campeonato, com a força de ataque e defesa de cada time estimada pelos gols esperados (xG, estimativa do FotMob) e pelos gols de todos os jogos da Série A, com mais peso para os recentes.{" "}
         <a href={DOC}>Como o modelo foi testado</a>.
       </p>
 
@@ -143,7 +143,7 @@ export default async function Brasileirao() {
       </div>
       <p className="aviso">
         Faixa provável: 8 em cada 10 simulações terminam dentro dela. Desempate da tabela: pontos, vitórias, saldo e gols pró (sem confronto direto).
-        No teste com 2021–2026, o modelo errou o total final por cerca de 8 pontos por time após 5 rodadas e 5 pontos após 19.
+        No teste com 2025–2026, o modelo errou o total final por cerca de 7 pontos por time após 5 rodadas e 5 pontos após 19.
         O rebaixamento se mostrou mais imprevisível que o modelo indica, e times que mudam de patamar no meio do ano (Cruzeiro e Botafogo em 2026) demoram a aparecer.
       </p>
 

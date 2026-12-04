@@ -26,6 +26,8 @@ class Jogo:
     gols_v: int
     est_m: dict | None   # None = sem estatística na fonte
     est_v: dict | None
+    xg_m: float | None = None   # xG do FotMob (anexar_xg); None = sem xG
+    xg_v: float | None = None
 
 
 def _num(v):
@@ -68,6 +70,55 @@ def ler(raiz, de=2015, ate=2100):
     jogos = [j for j in {j.id: j for j in jogos}.values() if de <= j.temporada <= ate]
     jogos.sort(key=lambda j: (j.data, j.id))
     return jogos
+
+
+def anexar_xg(jogos, raiz):
+    """Copia o xG do FotMob (coleta/fotmob_liga.py) para os jogos da ESPN.
+
+    A correspondência entre ids de time das duas fontes é aprendida por voto
+    nos jogos de mesma data (±1 dia) e mesmo placar; depois cada jogo é casado
+    pelo par de times e pela data (±3 dias, por causa de remarcações).
+    Devolve (casados, jogos do FotMob sem par).
+    """
+    from collections import Counter, defaultdict
+    from datetime import timedelta
+    pasta = pathlib.Path(raiz, "fotmob_liga")
+    if not pasta.exists():
+        return 0, 0
+    fm = []
+    for f in pasta.glob("*/*.json"):
+        r = json.loads(f.read_text())
+        r["dt"] = datetime.fromisoformat(r["data"].replace("Z", "+00:00"))
+        r["temporada"] = int(f.parent.name)
+        fm.append(r)
+    por_temp = defaultdict(list)
+    for j in jogos:
+        por_temp[j.temporada].append(j)
+    votos = Counter()
+    for r in fm:
+        for j in por_temp[r["temporada"]]:
+            if abs(j.data - r["dt"]) <= timedelta(days=1) and (j.gols_m, j.gols_v) == (r["gols_mandante"], r["gols_visitante"]):
+                votos[(j.mandante, r["mandante_id"])] += 1
+                votos[(j.visitante, r["visitante_id"])] += 1
+    mapa = {}
+    for (espn, fmid), n in votos.most_common():
+        if fmid not in mapa and espn not in mapa.values() and n >= 3:
+            mapa[fmid] = espn
+    idx = defaultdict(list)
+    for j in jogos:
+        idx[(j.temporada, j.mandante, j.visitante)].append(j)
+    casados = sem_par = 0
+    for r in fm:
+        cands = [j for j in idx.get((r["temporada"], mapa.get(r["mandante_id"]), mapa.get(r["visitante_id"])), [])
+                 if abs(j.data - r["dt"]) <= timedelta(days=3)]
+        if len(cands) != 1:
+            sem_par += 1
+            continue
+        j = cands[0]
+        if r["xg_mandante"] is not None and r["xg_visitante"] is not None:
+            j.xg_m, j.xg_v = r["xg_mandante"], r["xg_visitante"]
+            casados += 1
+    return casados, sem_par
 
 
 if __name__ == "__main__":

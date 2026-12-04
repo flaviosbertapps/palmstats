@@ -55,7 +55,7 @@ def previo_temporada(todos, temp, cfg, pesos, base, fator=1.0):
     return {t: media for t in promovidos}
 
 
-def rodar(todos, temporadas, cfg):
+def rodar(todos, temporadas, cfg, detalhe=False):
     met = defaultdict(list)
     erros = {k: defaultdict(list) for k in MARCOS}
     for temp in temporadas:
@@ -98,6 +98,8 @@ def rodar(todos, temporadas, cfg):
                     ppg = pts[t] / jg[t] if jg[t] else 1.35
                     erros[k]["modelo"].append(abs(proj[t] - pts_finais[t]))
                     erros[k]["ppg"].append(abs(pts[t] + ppg * (jg_finais[t] - jg[t]) - pts_finais[t]))
+    if detalhe:
+        return met
     return {k: float(np.mean(v)) for k, v in met.items()}, \
         {k: {m: float(np.mean(v)) for m, v in e.items()} for k, e in erros.items()}, len(met["rps"])
 
