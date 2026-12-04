@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { sql } from "@/lib/db";
 import { chance as chanceNum, num } from "@/lib/format";
 import { Numero } from "@/components/ui";
+import { AMARELOS_SUSPENSAO, situacaoCartoes } from "@/lib/cartoes";
 import { GraficoLinhas, type Serie } from "@/components/GraficoLinhas";
 
 export const metadata: Metadata = {
@@ -35,7 +36,7 @@ export default async function Brasileirao() {
   }
   const temp = ref.temporada;
 
-  const [tabela, evolucao, ritmo] = await Promise.all([
+  const [tabela, evolucao, ritmo, cartoes] = await Promise.all([
     sql<Linha[]>`
       select * from liga_projecoes
       where competicao = 'brasileirao' and temporada = ${temp} and data_base = ${ref.data_base}::date
@@ -57,6 +58,7 @@ export default async function Brasileirao() {
       select temporada, (row_number() over w)::int as n, (sum(pts) over w)::int as pontos
       from j window w as (partition by temporada order by data)
       order by temporada, n`,
+    situacaoCartoes(temp),
   ]);
 
   const encerrado = tabela.length > 0 && tabela.every((l) => l.jogos === 38);
@@ -179,6 +181,50 @@ export default async function Brasileirao() {
             cadaRotulo={5}
           />
           <p className="aviso">Ordem dos jogos do Palmeiras em cada edição (não a rodada oficial, que muda com adiamentos).</p>
+        </>
+      )}
+
+      {cartoes.jogos > 0 && (
+        <>
+          <h2>Cartões do Palmeiras no Brasileirão {temp}</h2>
+          {!encerrado && (
+            <div className="numeros">
+              <Numero v={cartoes.suspensos.length ? cartoes.suspensos.map((s) => s.nome).join(", ") : "ninguém"}
+                r="suspensos para o próximo jogo" />
+              <Numero v={cartoes.pendurados.length ? cartoes.pendurados.map((s) => s.nome).join(", ") : "ninguém"}
+                r={`pendurados (${AMARELOS_SUSPENSAO - 1} amarelos: o próximo suspende)`} />
+            </div>
+          )}
+          {cartoes.todos.length > 0 && (
+            <div className="tabela">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Jogador</th><th className="num">Amarelos</th><th className="num">Vermelhos</th>
+                    <th className="num">Na contagem</th><th className="num">Jogos suspenso</th>{!encerrado && <th>Situação</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {cartoes.todos.map((s) => (
+                    <tr key={s.jogador_id}>
+                      <td>{s.nome}</td><td className="num">{s.amarelos}</td><td className="num">{s.vermelhos}</td>
+                      <td className="num">{s.ciclo}/{AMARELOS_SUSPENSAO}</td><td className="num">{s.jogosSuspenso}</td>
+                      {!encerrado && (
+                        <td>{s.suspenso === "expulsao" ? "suspenso (expulsão)" : s.suspenso === "amarelos" ? "suspenso (amarelos)"
+                          : s.ciclo === AMARELOS_SUSPENSAO - 1 ? "pendurado" : ""}</td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="aviso">
+            Regra usada: {AMARELOS_SUSPENSAO} amarelos dão 1 jogo de suspensão, e a contagem recomeça; expulsão dá 1 jogo automático.
+            Suspensões extras do STJD não aparecem aqui. Em jogo com expulsão, os amarelos do jogador não entram na contagem
+            (a fonte não separa segundo amarelo de vermelho direto). Só jogadores que entraram em campo nas 5 partidas mais recentes
+            do Palmeiras. Confira o regulamento da CBF do ano.
+          </p>
         </>
       )}
     </main>

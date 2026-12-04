@@ -108,7 +108,7 @@ Convenções:
 ## Próximos passos candidatos (nenhum decidido)
 
 1. Olhar o analytics depois de 2 ou 3 semanas antes de investir mais em interface.
-2. Seção do Brasileirão 2027 (ver `docs/brasileirao-2027.md`; modelo validado e projeção diária em `liga_projecoes` e página `/brasileirao` no ar; faltam destaques, alertas e pendurados).
+2. Seção do Brasileirão 2027 (ver `docs/brasileirao-2027.md`; modelo validado e projeção diária em `liga_projecoes` e página `/brasileirao` no ar; pendurados e suspensos em `web/lib/cartoes.ts`; faltam destaques e alertas).
 3. Expandir para 2008–2014, com a regra "titulares ≠ 11 → revisão" e mais trabalho de casamento com a Wikidata.
 4. Página "neste dia" própria (conteúdo diário para redes) e links compartilháveis com imagem de prévia no explorador e no comparador.
 5. Mapa de gols (a posição do chute existe nos eventos) e "marcas próximas".

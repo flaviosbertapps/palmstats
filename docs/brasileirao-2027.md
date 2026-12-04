@@ -169,3 +169,7 @@ Protocolo (`analise/backtest_xg.py`): parâmetros escolhidos em 2024, teste em 2
 - Ganho modesto: cerca de um quinto da vantagem que o modelo tem sobre a frequência histórica. Diferente da contagem de chutes da ESPN, que não acrescentou nada.
 - Simulação (2025–2026): Brier de título 0,031 → 0,029, G6 0,091 → 0,082, Z4 0,104 → 0,103; G4 0,062 → 0,064. Ruído nas forças 0,10 (faixa de 80% cobre 82%). O ruído foi escolhido olhando 2025–2026; a diferença entre 0,10 e 0,15 é pequena.
 - **Produção passa a usar o modelo com xG** (`analise/projetar.py`). A carga diária baixa o xG da liga (até 300 jogos por dia: o histórico 2023+ entra em ~5 dias pelo Actions; depois só os jogos novos). Sem xG, o jogo entra só com gols.
+
+## Pendurados e suspensos (04/12/2026)
+
+`web/lib/cartoes.ts` reconstrói a situação de cartões do Palmeiras no Brasileirão a partir dos eventos. As regras: 3 amarelos dão 1 jogo; expulsão dá 1 jogo; em jogo com expulsão, os amarelos do jogador não entram no ciclo; a suspensão é cumprida no jogo seguinte do campeonato. Conferência em 2023–2026: das 72 suspensões por amarelo previstas, a regra errou 1 (Alexander Barboza, 2026: jogou a partida seguinte ao 3º amarelo, sem explicação encontrada nos dados). Das 20 por expulsão previstas, não errou nenhuma. A regra não captura gancho extra do STJD nem o regulamento de 2027, que ainda precisa ser conferido.
