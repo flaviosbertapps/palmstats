@@ -88,8 +88,15 @@ def main():
     raiz = pathlib.Path(sys.argv[1]) / "fotmob"
     if not (raiz / "time.json").exists():
         sys.exit("sem brutos do FotMob; rode coleta/fotmob.py antes")
-    time_ = json.loads((raiz / "time.json").read_text())
-    jogos = [f for f in time_["fixtures"]["allFixtures"]["fixtures"] if f.get("status", {}).get("finished")]
+    # Jogos = todos os detalhes de partida já baixados (cache), não a lista do
+    # endpoint do time: ela só traz os ~30 jogos mais recentes, e recarregar só
+    # esses apagaria o xG do começo da temporada.
+    jogos = []
+    for arq in sorted((raiz / "partidas").glob("*.json")):
+        g = json.loads(arq.read_text()).get("general") or {}
+        if g.get("finished") and PALMEIRAS in ((g.get("homeTeam") or {}).get("id"), (g.get("awayTeam") or {}).get("id")):
+            jogos.append({"id": g["matchId"], "status": {"utcTime": g["matchTimeUTCDate"]},
+                          "home": g["homeTeam"], "away": g["awayTeam"]})
     revisoes = []
     with psycopg.connect(os.environ["DATABASE_URL"]) as conn, conn.pipeline():
         c = conn.cursor()

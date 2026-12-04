@@ -18,7 +18,9 @@ import json
 import pathlib
 import time
 
-import requests
+import requests  # noqa: F401
+
+from fotmob_assinatura import Sessao
 
 BASE = "https://www.fotmob.com/api/data"
 PALMEIRAS = 10283
@@ -87,14 +89,16 @@ def main():
     ap.add_argument("--saida", default="dados/brutos")
     a = ap.parse_args()
     raiz = pathlib.Path(a.saida) / "fotmob"
-    sess = requests.Session()
-    sess.headers["User-Agent"] = UA
+    sess = Sessao(UA)   # assina as chamadas (cabeçalho x-mas, exigido desde 02/12/2026)
     t = baixar(sess, f"{BASE}/teams?id={PALMEIRAS}&ccode3=BRA", raiz / "time.json", forcar=True)
     temporada = t["details"].get("latestSeason")
-    # A lista do time inclui o fim da temporada anterior; fica só o ano corrente.
+    # A lista do time mistura temporadas: no fim do ano o FotMob já trata o ano
+    # seguinte como corrente (Paulistão novo). Ficam os jogos do ano corrente e
+    # os da temporada que o FotMob indica.
+    anos = {str(temporada), time.strftime("%Y", time.gmtime())}
     jogos = [f for f in t["fixtures"]["allFixtures"]["fixtures"]
              if f.get("status", {}).get("finished")
-             and f["status"].get("utcTime", "").startswith(str(temporada))]
+             and f["status"].get("utcTime", "")[:4] in anos]
     linhas_t, linhas_j = [], []
     for f in jogos:
         mid = f["id"]
@@ -112,6 +116,8 @@ def main():
         for j in jogadores(c, PALMEIRAS):
             linhas_j.append({"fotmob_partida_id": mid, **j})
     for nome, linhas in (("xg_time.csv", linhas_t), ("xg_jogador.csv", linhas_j)):
+        if not linhas:
+            continue
         with open(raiz / nome, "w", newline="") as fh:
             w = csv.DictWriter(fh, fieldnames=list(linhas[0]))
             w.writeheader()

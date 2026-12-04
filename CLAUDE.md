@@ -1,7 +1,7 @@
 # PalmStats: contexto para novas conversas
 
 > Resumo do projeto até 27/11/2026. Este arquivo é carregado automaticamente pelo Claude Code. Mantenha-o atualizado quando algo estrutural mudar.
-> Detalhes: `docs/brasileirao-2027.md` (seção do Brasileirão 2027; FotMob com 401 desde 02/12/2026), `docs/planejamento.md` (visão original), `docs/prova-de-dados.md` (teste de fontes), `docs/banco.md` (schema e regras), `docs/produto.md` (páginas, curiosidades, deploy).
+> Detalhes: `docs/brasileirao-2027.md` (seção do Brasileirão 2027; FotMob exige assinatura desde 02/12/2026, reproduzida em `coleta/fotmob_assinatura.py`), `docs/planejamento.md` (visão original), `docs/prova-de-dados.md` (teste de fontes), `docs/banco.md` (schema e regras), `docs/produto.md` (páginas, curiosidades, deploy).
 
 ## O que é
 
@@ -94,7 +94,7 @@ Convenções:
 - Site publicado na Vercel com as 10 páginas.
 - **Carga diária**: passou de 21 a 25/11 e **falhou em 26/11** porque `supabase/setup-cli` com `version: latest` estourou o limite de requisições da API do GitHub. A versão foi fixada em `3.2.0`.
 - **Carga acelerada (04/12/2026)**: `normalizar.py` e `xg.py` gravam em modo *pipeline* do psycopg (sem esperar resposta por linha). Teste local com 25 ms de latência por sentido: 2.036 s → 97 s para 855 partidas, banco idêntico.
-- **FotMob fora do ar para nós desde 02/12/2026** (401, exige cabeçalho assinado `x-mas`). O workflow `fotmob-status.yml` testa toda segunda e abre issue se voltar. Não contornar a assinatura.
+- **FotMob com assinatura (04/12/2026)**: desde 02/12 a API exige o cabeçalho `x-mas`. Por decisão do dono, `coleta/fotmob_assinatura.py` o reproduz (MD5 de um JSON com URL, hora e versão do site + chave do JavaScript; versão e chave são lidas do bundle `_app-*.js` a cada execução). Pode violar os termos do FotMob e parar a qualquer momento. `fotmob-status.yml` testa todo dia às 08:23 UTC e abre issue se falhar. `xg.py` monta os jogos a partir dos detalhes já baixados (o endpoint do time só lista os ~30 mais recentes).
 - **Temporada 2026**: a carga diária coleta o ano corrente, mas `dados/manual/tecnicos.csv` e a validação foram feitos sobre 2015–2025. Confira 2026 antes de divulgar números dela.
 - O `npm audit` ainda aponta o `postcss` embutido no Next (só no build); a correção exige migrar para o Next 16.
 
