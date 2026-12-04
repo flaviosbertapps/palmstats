@@ -1,15 +1,16 @@
 name: fotmob-status
 
-# Desde 02/12/2026 o FotMob recusa chamadas sem o cabeçalho assinado `x-mas`
-# (HTTP 401). Este teste semanal chama o mesmo endpoint da carga, sem
-# assinatura; se voltar a responder, abre uma issue (o GitHub avisa por e-mail).
-# Não contorna a proteção: só verifica se ela foi retirada.
+# Teste diário da assinatura x-mas do FotMob (coleta/fotmob_assinatura.py).
+# O FotMob passou a exigir o cabeçalho em 02/12/2026; o projeto o reproduz.
+# Se a chamada assinada falhar (troca do método, bloqueio de IP), abre uma issue:
+# o GitHub avisa por e-mail. A carga diária segue sem xG enquanto isso.
 on:
   schedule:
-    - cron: "23 14 * * 1"   # segundas, 11:23 em Brasília
+    - cron: "23 8 * * *"   # 05:23 em Brasília, antes da carga das 06:17
   workflow_dispatch:
 
 permissions:
+  contents: read
   issues: write
 
 jobs:
@@ -17,28 +18,47 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Chama o FotMob
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: Chamada assinada ao FotMob
         id: teste
         run: |
-          codigo=$(curl -s -o corpo.json -w '%{http_code}' \
-            -A "Mozilla/5.0 (palmstats; projeto de torcedor, sem fins comerciais)" \
-            "https://www.fotmob.com/api/data/teams?id=10283&ccode3=BRA" || echo 000)
-          tamanho=$(wc -c < corpo.json 2>/dev/null || echo 0)
-          echo "HTTP $codigo, $tamanho bytes"
-          if [ "$codigo" = "200" ] && [ "$tamanho" -gt 1000 ]; then
-            echo "voltou=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice title=FotMob::Ainda indisponível (HTTP $codigo)"
-          fi
-      - name: Abre issue
-        if: steps.teste.outputs.voltou == 'true'
+          set +e
+          python - <<'PY' > resultado.txt 2>&1
+          import sys
+          sys.path.insert(0, "coleta")
+          from fotmob_assinatura import Sessao
+          s = Sessao("Mozilla/5.0 (palmstats; projeto de torcedor, sem fins comerciais)")
+          print("versão do site:", s.params[0], s.params[1])
+          for u in ("/api/data/teams?id=10283&ccode3=BRA", "/api/data/leagues?id=268"):
+              r = s.get("https://www.fotmob.com" + u, timeout=30)
+              print(u, r.status_code, len(r.content), r.headers.get("x-mas-rejected"))
+              if r.status_code != 200 or len(r.content) < 1000:
+                  sys.exit(1)
+          PY
+          codigo=$?
+          cat resultado.txt
+          [ $codigo -eq 0 ] && echo "ok=true" >> "$GITHUB_OUTPUT" || echo "ok=false" >> "$GITHUB_OUTPUT"
+      - name: Abre issue se falhou
+        if: steps.teste.outputs.ok != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          titulo="FotMob voltou a responder sem assinatura"
+          titulo="Assinatura do FotMob parou de funcionar"
           if gh issue list -R "$GITHUB_REPOSITORY" --state open --search "$titulo in:title" --json number -q '.[].number' | grep -q .; then
-            echo "Issue já aberta"; exit 0
+            echo "Issue já aberta"; exit 1
           fi
-          gh issue create -R "$GITHUB_REPOSITORY" --title "$titulo" --body "O teste semanal recebeu HTTP 200 do endpoint de time do FotMob em $(date -u +%F).
-
-          Próximos passos: conferir se a carga diária voltou a gravar xG (passo \"Coleta FotMob\") e testar o endpoint de liga (\`leagues?id=268\`) para o xG do Brasileirão inteiro (ver docs/brasileirao-2027.md)."
+          {
+            echo "O teste diário da chamada assinada ao FotMob falhou em $(date -u +%F)."
+            echo
+            echo '```'
+            cat resultado.txt
+            echo '```'
+            echo
+            echo "Sem isso a carga diária fica sem xG. Ver coleta/fotmob_assinatura.py: o FotMob pode ter mudado o método de assinatura, a chave no JavaScript ou bloqueado o IP do GitHub Actions."
+          } > corpo.md
+          gh issue create -R "$GITHUB_REPOSITORY" --title "$titulo" --body-file corpo.md
+          exit 1

@@ -149,3 +149,7 @@ Veredito: confirma o backtest. Publicar com faixas, probabilidades arredondadas 
 - Disparo manual com `projecao_historica` recalcula todas as datas-base da temporada (usado para preencher 2026).
 - Adiado remarcado: o confronto já encerrado na temporada não conta como pendente.
 - Antes do primeiro jogo de 2027, a projeção usa só as forças do fim de 2026 (e promovidos em 25% da força dos rebaixados).
+
+## FotMob de volta, com assinatura (04/12/2026)
+
+`coleta/fotmob_assinatura.py` reproduz o cabeçalho `x-mas` (decisão do dono do projeto, ciente do risco de violar os termos e de bloqueio). Com ele, o endpoint de liga (`leagues?id=268`) responde e lista **as temporadas 2010–2026**, e o `matchDetails` de qualquer jogo traz xG dos dois times e mapa de chutes. Isso destrava o que faltava: backtest do modelo com xG real em 2015–2026 e xG na projeção de 2027. Custo: ~4.500 requisições de detalhe (uma por jogo), a fazer aos poucos.
