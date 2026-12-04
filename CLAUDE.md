@@ -37,6 +37,8 @@ CSVs manuais ───────┘         │
 |---|---|
 | `coleta/espn.py` | Baixa calendário, resumo de cada partida e bio dos atletas (`site.api.espn.com`, `sports.core.api.espn.com`). Palmeiras = time `2029`. |
 | `coleta/fotmob.py` + `coleta/xg.py` | xG do FotMob (só a temporada corrente; o endpoint do time não lista anos anteriores). `xg.py` roda depois de `normalizar.py`, reescreve `xg_partida`/`xg_participacao`/`xg_finalizacao` (mapa de chutes), grava a função do titular pela grade de posições do FotMob, casa jogador pela camisa na partida e registra em `revisao` (resolvido) os jogos em que o FotMob aponta outro técnico, normalmente o auxiliar em suspensão. |
+| `coleta/espn_liga.py` + `coleta/liga.py` | Todos os jogos do Brasileirão (todos os times) → `liga_jogos`. |
+| `analise/` | Modelo de projeção do Brasileirão (`modelo.py`), backtest, simulação e `projetar.py` (diário → `liga_projecoes`). Validação em `docs/brasileirao-2027.md`. |
 | `coleta/wikidata.py` | Baixa futebolistas candidatos por data de nascimento (±1 dia). |
 | `coleta/normalizar.py` | Brutos → tabelas, com as regras de conferência. É idempotente e reescreve cada partida inteira. |
 | `coleta/correcoes.py` + `dados/manual/correcoes.csv` | Correções manuais versionadas, reaplicadas no fim de toda carga. |
@@ -106,7 +108,7 @@ Convenções:
 ## Próximos passos candidatos (nenhum decidido)
 
 1. Olhar o analytics depois de 2 ou 3 semanas antes de investir mais em interface.
-2. Seção do Brasileirão 2027 (ver `docs/brasileirao-2027.md`; modelo validado, falta carga de `liga_jogos` e página).
+2. Seção do Brasileirão 2027 (ver `docs/brasileirao-2027.md`; modelo validado e projeção diária em `liga_projecoes`; falta a página).
 3. Expandir para 2008–2014, com a regra "titulares ≠ 11 → revisão" e mais trabalho de casamento com a Wikidata.
 4. Página "neste dia" própria (conteúdo diário para redes) e links compartilháveis com imagem de prévia no explorador e no comparador.
 5. Mapa de gols (a posição do chute existe nos eventos) e "marcas próximas".
