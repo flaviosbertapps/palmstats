@@ -71,7 +71,7 @@ Tabelas: `partidas`, `participacoes` (jogador do Palmeiras × partida), `eventos
 
 ## Site (`web/`)
 
-Páginas: `/2026` (análise da temporada com xG), `/escalacao` (xG do time com cada jogador e dupla em campo, por setor), `/` (início, "neste dia"), `/explorar` (filtros combináveis e "com e sem o jogador"), `/comparar` (dois jogadores, por 90 minutos, gols decisivos, juntos e separados), `/partidas`, `/partidas/[id]`, `/jogadores`, `/jogadores/[id]`, `/adversarios/[id]`, `/tecnicos` e `/curiosidades`.
+Páginas: `/brasileirao` (tabela com projeção, chance de título ao longo do ano, ritmo × campanhas de título; lê `liga_projecoes` e `liga_jogos`), `/aproveitamento`, `/2026` (análise da temporada com xG), `/escalacao` (xG do time com cada jogador e dupla em campo, por setor), `/` (início, "neste dia"), `/explorar` (filtros combináveis e "com e sem o jogador"), `/comparar` (dois jogadores, por 90 minutos, gols decisivos, juntos e separados), `/partidas`, `/partidas/[id]`, `/jogadores`, `/jogadores/[id]`, `/adversarios/[id]`, `/tecnicos` e `/curiosidades`.
 
 Convenções:
 - SQL só no servidor (`lib/db.ts`, biblioteca `postgres`, `prepare: false`); páginas com `revalidate = 3600`.
@@ -108,7 +108,7 @@ Convenções:
 ## Próximos passos candidatos (nenhum decidido)
 
 1. Olhar o analytics depois de 2 ou 3 semanas antes de investir mais em interface.
-2. Seção do Brasileirão 2027 (ver `docs/brasileirao-2027.md`; modelo validado e projeção diária em `liga_projecoes`; falta a página).
+2. Seção do Brasileirão 2027 (ver `docs/brasileirao-2027.md`; modelo validado e projeção diária em `liga_projecoes` e página `/brasileirao` no ar; faltam destaques, alertas e pendurados).
 3. Expandir para 2008–2014, com a regra "titulares ≠ 11 → revisão" e mais trabalho de casamento com a Wikidata.
 4. Página "neste dia" própria (conteúdo diário para redes) e links compartilháveis com imagem de prévia no explorador e no comparador.
 5. Mapa de gols (a posição do chute existe nos eventos) e "marcas próximas".

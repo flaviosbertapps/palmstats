@@ -115,3 +115,12 @@ const PAISES: Record<string, string> = {
   Chile: "Chile", Ecuador: "Equador", Venezuela: "Venezuela", Panama: "Panamá",
 };
 export const pais = (p: string | null) => (p ? PAISES[p] ?? p : "");
+
+/** Probabilidade (0–1) arredondada, sem fingir certeza: "<1%" e ">99%" nas pontas. */
+export function chance(p: number) {
+  if (p === 0) return "0%";
+  if (p === 1) return "100%";
+  if (p < 0.005) return "<1%";
+  if (p > 0.995) return ">99%";
+  return `${Math.round(p * 100)}%`;
+}
