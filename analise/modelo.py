@@ -55,6 +55,7 @@ class Config:
     peso_chutes: float = 0.5     # 0 = só gols; 1 = só indicador de chutes
     ridge: float = 2.0
     inflar_empate: float = 0.0   # multiplica a diagonal por (1 + x) e renormaliza
+    indicador: str = "chutes"     # "chutes" (ESPN) ou "xg" (FotMob) no lugar de peso_chutes
 
 
 class Forcas:
@@ -80,9 +81,11 @@ class Base:
         self.idx = {t: i for i, t in enumerate(self.times)}
         a, d, y, h, t = [], [], [], [], []
         for j in jogos:
-            for at, de, g, e, casa in ((j.mandante, j.visitante, j.gols_m, j.est_m, not j.neutro),
-                                       (j.visitante, j.mandante, j.gols_v, j.est_v, False)):
-                if e is None:
+            for at, de, g, e, xg, casa in ((j.mandante, j.visitante, j.gols_m, j.est_m, j.xg_m, not j.neutro),
+                                           (j.visitante, j.mandante, j.gols_v, j.est_v, j.xg_v, False)):
+                if cfg.indicador == "xg":
+                    alvo = g if xg is None else cfg.peso_chutes * xg + (1 - cfg.peso_chutes) * g
+                elif e is None:
                     alvo = g
                 else:
                     alvo = cfg.peso_chutes * float(np.dot(matriz_chutes(e), pesos_chutes)) + (1 - cfg.peso_chutes) * g
