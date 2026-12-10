@@ -1,0 +1,10 @@
+{
+  "nota": "Total de premiações da temporada segundo a imprensa, em reais nominais (sem correção pela inflação nem pelo câmbio). Valores aproximados: cada veículo soma competições e cotações diferentes.",
+  "itens": [
+    {"nome": "Flamengo", "temporada": 2019, "milhoes": 137, "obs": "Brasileirão R$ 33 mi, Libertadores ~R$ 85 mi, vice do Mundial ~R$ 16 mi", "fonte": "https://www.gazetadopovo.com.br/esportes/flamengo-premiacao-mundial-de-clubes/"},
+    {"nome": "Palmeiras", "temporada": 2020, "milhoes": 243, "obs": "Projeção antes do fim da temporada; Libertadores com bônus do patrocinador", "fonte": "https://www.folhape.com.br/esportes/palmeiras-acaba-temporada-com-quase-r-250-milhoes-em-premios-e-tres/175433/"},
+    {"nome": "Botafogo", "temporada": 2024, "milhoes": 245, "obs": "Sem a Copa Intercontinental", "fonte": "https://maquinadoesporte.com.br/futebol/conquista-da-libertadores-da-ao-botafogo-o-titulo-de-campeao-das-financas-no-futebol-brasileiro-em-2024/"},
+    {"nome": "Flamengo", "temporada": 2025, "milhoes": 419, "obs": "Inclui ~R$ 148 mi do Mundial de 64 clubes (oitavas) e o vice do Intercontinental; Brasileirão estimado", "fonte": "https://abcdoabc.com.br/flamengo-ultrapassa-420-milhoes-em-pre/"},
+    {"nome": "Palmeiras", "temporada": 2026, "milhoes": 342, "obs": "Sem a Copa Intercontinental (em andamento); Brasileirão estimado", "fonte": "https://timesbrasil.com.br/esportes/palmeiras-vence-copa-do-brasil-e-supera-r-340-mi-em-premios/"}
+  ]
+}

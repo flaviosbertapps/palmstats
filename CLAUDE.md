@@ -39,6 +39,7 @@ CSVs manuais ───────┘         │
 | `coleta/fotmob.py` + `coleta/xg.py` | xG do FotMob (só a temporada corrente; o endpoint do time não lista anos anteriores). `xg.py` roda depois de `normalizar.py`, reescreve `xg_partida`/`xg_participacao`/`xg_finalizacao` (mapa de chutes), grava a função do titular pela grade de posições do FotMob, casa jogador pela camisa na partida e registra em `revisao` (resolvido) os jogos em que o FotMob aponta outro técnico, normalmente o auxiliar em suspensão. |
 | `coleta/espn_liga.py` + `coleta/liga.py` | Todos os jogos do Brasileirão (todos os times) → `liga_jogos`. |
 | `analise/` | Modelo de projeção do Brasileirão (`modelo.py`), backtest, simulação e `projetar.py` (diário → `liga_projecoes`). Validação em `docs/brasileirao-2027.md`. |
+| `analise/temporadas.py` | Temporadas de todos os clubes da Série A (2013+): calendários da ESPN de 13 competições → campeões, fase alcançada, V/E/D → `web/data/temporadas.json` (versionado; rodar à mão e commitar). Pesos e campeões manuais (Carioca, lacunas) ficam no script. Página `/temporadas`; premiação da imprensa em `web/data/premiacoes.json`. |
 | `coleta/wikidata.py` | Baixa futebolistas candidatos por data de nascimento (±1 dia). |
 | `coleta/normalizar.py` | Brutos → tabelas, com as regras de conferência. É idempotente e reescreve cada partida inteira. |
 | `coleta/correcoes.py` + `dados/manual/correcoes.csv` | Correções manuais versionadas, reaplicadas no fim de toda carga. |
