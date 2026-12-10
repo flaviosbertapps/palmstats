@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { inteiro, sql } from "@/lib/db";
 import { comp, data, n, pais, posicao } from "@/lib/format";
+import TabelaTemporadas from "@/components/TabelaTemporadas";
 import { Numero, TabelaPartidas, type LinhaPartida } from "@/components/ui";
 
 export const revalidate = 3600;
@@ -88,25 +89,12 @@ export default async function Jogador({ params }: { params: Params }) {
         <Link href={`/comparar?a=${id}`}>Comparar {j.nome} com outro jogador →</Link>
       </p>
 
-      <h2>Por temporada e competição</h2>
-      <div className="tabela">
-        <table>
-          <thead>
-            <tr><th>Temporada</th><th>Competição</th><th className="num">Jogos</th><th className="num">Minutos</th>
-              <th className="num">Gols</th><th className="num">Assist.</th></tr>
-          </thead>
-          <tbody>
-            {porTemporada.map((r) => (
-              <tr key={`${r.temporada}-${r.competicao_id}`}>
-                <td>{r.temporada}</td>
-                <td><Link href={`/partidas?temporada=${r.temporada}&competicao=${r.competicao_id}`}>{comp(r.competicao_id)}</Link></td>
-                <td className="num">{n(r.jogos)}</td><td className="num">{n(r.minutos)}</td>
-                <td className="num">{n(r.gols)}</td><td className="num">{n(r.assistencias)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <h2>Por temporada</h2>
+      <TabelaTemporadas linhas={porTemporada.map((r) => ({
+        temporada: Number(r.temporada), competicao_id: String(r.competicao_id), jogos: Number(r.jogos),
+        minutos: r.minutos === null ? null : Number(r.minutos), gols: r.gols === null ? null : Number(r.gols),
+        assistencias: r.assistencias === null ? null : Number(r.assistencias),
+      }))} />
 
       <div className="grade" style={{ marginTop: 16 }}>
         {porAdversario.length > 0 && (
