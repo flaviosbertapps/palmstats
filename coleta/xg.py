@@ -160,6 +160,12 @@ def main():
                     continue
                 usados.add(alvo[0][0])
                 por_fotmob[fid] = alvo[0][0]
+                # O FotMob omite xG de quem não chutou, xGOT de quem não acertou o alvo e xA de quem
+                # não deu passe para finalização: no jogo com xG do time, ausência é zero, não "sem dado".
+                if pro is not None:
+                    for k in ("expected_goals", "expected_goals_non_penalty",
+                              "expected_goals_on_target_variant", "expected_assists"):
+                        v.setdefault(k, 0)
                 pc, pt = fracao(v, "accurate_passes")
                 dg, dp = v.get("duel_won"), v.get("duel_lost")
                 c.execute(
