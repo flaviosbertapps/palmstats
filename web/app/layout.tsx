@@ -17,6 +17,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <Link href="/" className="marca">PalmStats</Link>
             <nav>
               <Link href="/brasileirao">Brasileirão</Link>
+              <Link href="/temporadas">Temporadas</Link>
               <Link href="/2026">2026</Link>
               <Link href="/escalacao">Escalação</Link>
               <Link href="/explorar">Explorar</Link>
