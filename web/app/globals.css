@@ -147,3 +147,6 @@ tr.destaque td { background: var(--verde-claro); font-weight: 600; }
 .balao { position: fixed; z-index: 50; width: min(260px, calc(100vw - 24px)); white-space: normal; text-transform: none;
   letter-spacing: 0; font-weight: 400; font-size: 13px; line-height: 1.4; text-align: left; color: var(--texto);
   background: var(--cartao); border: 1px solid var(--borda); border-radius: 8px; padding: 8px 10px; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+
+ul.alertas { list-style: none; padding: 0; }
+ul.alertas li { border-left: 4px solid #c0392b; padding: .4rem .75rem; margin: .5rem 0; background: color-mix(in srgb, #c0392b 8%, transparent); }
