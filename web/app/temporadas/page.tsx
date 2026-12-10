@@ -39,7 +39,9 @@ export default async function Temporadas({ searchParams }: { searchParams: Busca
   const de = Math.max(DADOS.de, Math.min(DADOS.ate, Number(q.de) || DADOS.de));
   const atual = { ordem, escopo, de: String(de) };
 
-  const todas = DADOS.temporadas.map((t) => ({ t, r: resumo(t, escopo) })).filter((x) => x.r.j > 0);
+  const todas = DADOS.temporadas.map((t) => ({ t, r: resumo(t, escopo) })).filter((x) => x.t.competicoes.brasileirao?.j);
+  // Só temporadas na Série A: o clube que estava na B aparece com 1 a 30 jogos
+  // (Copa do Brasil, Sul-Americana) e distorce o aproveitamento.
   const tv = todas.reduce((a, x) => a + 3 * x.r.v + x.r.e, 0);
   const tj = todas.reduce((a, x) => a + x.r.j, 0);
   const media = (100 * tv) / (3 * tj);
@@ -88,7 +90,7 @@ export default async function Temporadas({ searchParams }: { searchParams: Busca
     <>
       <h1>Melhores temporadas de clubes brasileiros</h1>
       <p className="sub">
-        Os anos de {DADOS.de} a {DADOS.ate} de todos os clubes que passaram pela Série A, comparados por títulos,
+        Os anos de {DADOS.de} a {DADOS.ate} de todos os clubes, só nas temporadas em que estavam na Série A, comparados por títulos,
         campanha, vitórias e aproveitamento.
         {andamento.length > 0 && <> {DADOS.ate} ainda em andamento: {andamento.join(", ")}.</>}
       </p>
