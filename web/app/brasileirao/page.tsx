@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { sql } from "@/lib/db";
-import { chance as chanceNum, num } from "@/lib/format";
+import { chance as chanceNum, n, num } from "@/lib/format";
 import { Numero } from "@/components/ui";
 import { AMARELOS_SUSPENSAO, situacaoCartoes } from "@/lib/cartoes";
+import { JANELA, MIN_MINUTOS, Z_ALERTA, destaquesJogadores, destaquesTime, type Ranking } from "@/lib/destaques";
 import { GraficoLinhas, type Serie } from "@/components/GraficoLinhas";
 
 export const metadata: Metadata = {
@@ -36,7 +37,7 @@ export default async function Brasileirao() {
   }
   const temp = ref.temporada;
 
-  const [tabela, evolucao, ritmo, cartoes] = await Promise.all([
+  const [tabela, evolucao, ritmo, cartoes, time, jogadores] = await Promise.all([
     sql<Linha[]>`
       select * from liga_projecoes
       where competicao = 'brasileirao' and temporada = ${temp} and data_base = ${ref.data_base}::date
@@ -59,8 +60,13 @@ export default async function Brasileirao() {
       from j window w as (partition by temporada order by data)
       order by temporada, n`,
     situacaoCartoes(temp),
+    destaquesTime(temp, String(PALMEIRAS_ESPN)),
+    destaquesJogadores(temp),
   ]);
 
+  const destaques = jogadores.filter((d) => d.minutos >= MIN_MINUTOS)
+    .sort((a, b) => (b.gols + b.assistencias) / b.minutos - (a.gols + a.assistencias) / a.minutos);
+  const sinal = (r: Ranking) => (r.valor > 0 ? "+" : "") + n(r.valor, 2);
   const encerrado = tabela.length > 0 && tabela.every((l) => l.jogos === 38);
   const comecou = tabela.some((l) => l.jogos > 0);
   const pal = tabela.find((l) => Number(l.time_fonte_id) === PALMEIRAS_ESPN);
@@ -181,6 +187,65 @@ export default async function Brasileirao() {
             cadaRotulo={5}
           />
           <p className="aviso">Ordem dos jogos do Palmeiras em cada edição (não a rodada oficial, que muda com adiamentos).</p>
+        </>
+      )}
+
+      {time.xgPro && (
+        <>
+          <h2>Destaques do Palmeiras no Brasileirão {temp}</h2>
+          <div className="numeros">
+            <Numero v={`${n(time.xgPro.valor, 2)} (${time.xgPro.posicao}º)`} r="xG a favor por jogo (posição na liga)" />
+            <Numero v={`${n(time.xgContra!.valor, 2)} (${time.xgContra!.posicao}º)`} r="xG sofrido por jogo (1º = menos sofrido)" />
+            <Numero v={`${sinal(time.saldoXg!)} (${time.saldoXg!.posicao}º)`} r="saldo de xG por jogo" />
+            {time.pontosXg != null && (
+              <Numero v={`${time.pontos} × ${n(time.pontosXg, 1)}`} r="pontos reais × pontos esperados pelo xG dos jogos" />
+            )}
+          </div>
+          {!encerrado && time.jogosAvaliados >= JANELA + 5 && (
+            time.alertas.length ? (
+              <ul className="alertas">
+                {time.alertas.map((a) => (
+                  <li key={a.setor}>
+                    <strong>Alerta de {a.setor === "ataque" ? "ataque" : "defesa"}:</strong>{" "}
+                    nos últimos {JANELA} jogos o Palmeiras {a.setor === "ataque" ? "criou" : "cedeu"}{" "}
+                    {n(Math.abs(a.recente), 2)} xG por jogo {a.recente >= 0 ? "acima" : "abaixo"} do que os adversários costumam{" "}
+                    {a.setor === "ataque" ? "ceder" : "criar"}; antes, {n(Math.abs(a.base), 2)} {a.base >= 0 ? "acima" : "abaixo"}.
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>Sem alerta: nos últimos {JANELA} jogos, ataque e defesa estão dentro da variação normal da temporada.</p>
+            )
+          )}
+          {destaques.length > 0 && (
+            <div className="tabela">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Jogador</th><th className="num">Jogos</th><th className="num">Min</th><th className="num">Gols</th>
+                    <th className="num">Assist.</th><th className="num">G+A /90</th><th className="num">xG /90</th><th className="num">xA /90</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {destaques.map((d) => (
+                    <tr key={d.jogador_id}>
+                      <td>{d.nome}</td><td className="num">{d.jogos}</td><td className="num">{d.minutos}</td>
+                      <td className="num">{d.gols}</td><td className="num">{d.assistencias}</td>
+                      <td className="num">{n((90 * (d.gols + d.assistencias)) / d.minutos, 2)}</td>
+                      <td className="num">{d.xg != null && d.min_xg >= MIN_MINUTOS ? n((90 * d.xg) / d.min_xg, 2) : "–"}</td>
+                      <td className="num">{d.xa != null && d.min_xg >= MIN_MINUTOS ? n((90 * d.xa) / d.min_xg, 2) : "–"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="aviso">
+            xG é estimativa do modelo do FotMob. Jogadores com pelo menos {MIN_MINUTOS} minutos no campeonato; xG e xA por 90 usam
+            só os minutos dos jogos em que o FotMob tem o dado. O alerta compara os últimos {JANELA} jogos com os anteriores da
+            temporada, descontando a força de cada adversário, e só aparece quando a piora passa de {Z_ALERTA} desvios-padrão.
+            Em 2023–2026, com os 20 times, a piora apontada continuou nos 5 jogos seguintes em 74% dos alertas; é sinal, não certeza.
+          </p>
         </>
       )}
 

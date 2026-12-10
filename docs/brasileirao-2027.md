@@ -173,3 +173,14 @@ Protocolo (`analise/backtest_xg.py`): parâmetros escolhidos em 2024, teste em 2
 ## Pendurados e suspensos (04/12/2026)
 
 `web/lib/cartoes.ts` reconstrói a situação de cartões do Palmeiras no Brasileirão a partir dos eventos. As regras: 3 amarelos dão 1 jogo; expulsão dá 1 jogo; em jogo com expulsão, os amarelos do jogador não entram no ciclo; a suspensão é cumprida no jogo seguinte do campeonato. Conferência em 2023–2026: das 72 suspensões por amarelo previstas, a regra errou 1 (Alexander Barboza, 2026: jogou a partida seguinte ao 3º amarelo, sem explicação encontrada nos dados). Das 20 por expulsão previstas, não errou nenhuma. A regra não captura gancho extra do STJD nem o regulamento de 2027, que ainda precisa ser conferido.
+
+## Destaques e alertas (10/12/2026)
+
+`web/lib/destaques.ts`. **Destaques**: posição do Palmeiras na liga em xG pró, xG sofrido e saldo de xG por jogo; pontos reais × pontos esperados (Poisson com o xG de cada jogo); tabela de jogadores com ≥ 900 minutos (G+A, xG e xA por 90).
+
+**Alerta coletivo**: o resíduo de cada jogo é o xG do time menos a média que o adversário cedeu nos jogos anteriores da temporada. Na defesa, é o xG sofrido menos a média que o adversário criou. Os últimos 5 jogos são comparados com os anteriores da temporada, e o alerta sai quando a piora passa de z > 2. Validação em 2023–2026, com os 20 times (3.188 pontos de avaliação):
+- regressão dos 5 jogos seguintes sobre os 5 recentes: inclinação 0,38;
+- com z > 2 houve 88 alertas; em 74% a piora continuou nos 5 jogos seguintes (≈ 0,3 xG/jogo), contra 61% sem alerta;
+- só o Palmeiras teve 0, 2, 1 e 1 alertas por temporada.
+
+**Alerta individual**: não foi feito. O xG por jogador só existe em 2026, e uma temporada não basta para validar a regra.
