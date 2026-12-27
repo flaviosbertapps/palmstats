@@ -26,6 +26,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <Link href="/jogadores">Jogadores</Link>
               <Link href="/tecnicos">Técnicos</Link>
               <Link href="/curiosidades">Curiosidades</Link>
+              <Link href="/quiz">Quiz</Link>
             </nav>
           </div>
         </header>
