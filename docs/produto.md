@@ -29,6 +29,10 @@ O risco é o contrário disso: um site que só repete tabela e placar não tem m
 | **Técnicos** `/tecnicos` | "Quem foi melhor?" | Jogos, V/E/D e aproveitamento, com passagens |
 | **Curiosidades** `/curiosidades` | "Sabia que…?" | Os recordes da seção 3, cada um com link para as partidas |
 
+### Quiz (`/quiz`)
+
+O jogador informa o nome (fica só no aparelho) e responde 15 perguntas sorteadas: 5 fáceis (+10/−5), 5 médias (+20/−10) e 5 difíceis (+30/−15); pular vale 0. O máximo é 300. Minutos, gols e assistências caem sempre. No fim há um cartão para print e um botão que compartilha o resultado em texto. Não há ranking entre jogadores: exigiria gravar dados e controlar trapaça.
+
 ### Próximas (ordem sugerida)
 
 1. ~~**Explorador de consultas** (`/explorar`)~~ **Feito.** Inclui "com e sem o jogador", aviso de amostra pequena e links a partir das páginas de jogador e adversário. Na descrição original: Filtros combináveis: jogador, adversário, competição, mando, técnico, período, titular ou reserva. Devolve totais e lista de jogos, e é o recurso de maior valor e diferencial. Exige uma view "participação enriquecida" e um formulário bem feito.
