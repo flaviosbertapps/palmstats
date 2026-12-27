@@ -11,7 +11,7 @@ const JOGOS_BRASILEIRAO = 380;
  * Trocar a lista muda o quiz no ar e invalida as comparações já feitas.
  */
 const ESCOLHIDAS = [
-  "minutos", "gols", "assistencias", "goleada", "pior-derrota",
+  "vice-minutos", "gols", "assistencias", "goleada", "pior-derrota",
   "dois-gols-11/10/2026", "penaltis", "gol-unico-21/03/2026", "sem-gol", "dois-gols-02/04/2026",
   "primeiro-gol", "vermelhos", "gol-unico-31/05/2026", "garcom", "invicto",
 ];
@@ -168,16 +168,16 @@ export function montarPerguntas(d: DadosQuiz, ano: number): Pergunta[] {
   };
 
   // --- Ranking de jogadores ---
-  lider("minutos", "facil", `Quem foi o jogador com mais minutos em campo pelo Palmeiras em ${ano}?`, itens((t) => t.minutos),
-    (nome, v) => `${nome} jogou ${n(v)} minutos, sem contar acréscimos.`);
+  // O líder em minutos é óbvio (goleiro titular): pergunta-se quem vem depois dele.
+  const maisMinutos = ranking(itens((t) => t.minutos));
+  if (maisMinutos)
+    lider("vice-minutos", "facil", `Depois do ${maisMinutos.certa}, quem ficou mais minutos em campo pelo Palmeiras em ${ano}?`,
+      itens((t) => t.minutos).filter((i) => i.nome !== maisMinutos.certa),
+      (nome, v) => `${nome} jogou ${n(v)} minutos, contra ${n(maisMinutos.v)} do ${maisMinutos.certa}, sem contar acréscimos.`);
   lider("gols", "facil", `Quem foi o artilheiro do Palmeiras em ${ano}?`, itens((t) => t.gols),
     (nome, v) => `${nome} fez ${plural(v, "gol", "gols")}.`, { folga: perdidos });
   lider("assistencias", "facil", `Quem deu mais assistências pelo Palmeiras em ${ano}?`, itens((t) => t.assistencias),
     (nome, v) => `${nome} deu ${plural(v, "assistência", "assistências")}.`);
-  const maisMinutos = [...jogadores].sort((a, b) => b.minutos - a.minutos)[0];
-  if (maisMinutos?.goleiro)
-    lider("minutos-linha", "media", `Tirando os goleiros, quem ficou mais minutos em campo em ${ano}?`,
-      itens((t) => t.minutos, jogadores.filter((t) => !t.goleiro)), (nome, v) => `${nome} jogou ${n(v)} minutos, sem contar acréscimos.`);
   lider("amarelos", "media", `Quem levou mais cartões amarelos em ${ano}?`, itens((t) => t.amarelos),
     (nome, v) => `${nome} levou ${plural(v, "amarelo", "amarelos")}.`);
   lider("vermelhos", "dificil", `Quem foi expulso mais vezes em ${ano}?`, itens((t) => t.vermelhos),
