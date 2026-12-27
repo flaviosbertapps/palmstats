@@ -31,7 +31,7 @@ O risco é o contrário disso: um site que só repete tabela e placar não tem m
 
 ### Quiz (`/quiz`)
 
-O jogador informa o nome (fica só no aparelho) e responde 15 perguntas, as mesmas e na mesma ordem para todos, para os amigos compararem pontos: 5 fáceis (10 pontos), 5 médias (20) e 5 difíceis (30); errar vale zero. O máximo é 300. O cartão mostra o número da tentativa (contada no aparelho), porque quem repete já sabe as respostas. No fim há um cartão para print e um botão que compartilha o resultado em texto. Não há ranking entre jogadores: exigiria gravar dados e controlar trapaça.
+O jogador informa o nome (fica só no aparelho) e responde 15 perguntas, as mesmas e na mesma ordem para todos, para os amigos compararem pontos: 5 fáceis (10 pontos), 5 médias (20) e 5 difíceis (30); errar vale zero. A última é um presente: todas as alternativas estão certas, então ninguém faz menos de 30. O máximo é 300. O cartão mostra o número da tentativa (contada no aparelho), porque quem repete já sabe as respostas. No fim há um cartão para print e um botão que compartilha o resultado em texto. Não há ranking entre jogadores: exigiria gravar dados e controlar trapaça.
 
 ### Próximas (ordem sugerida)
 

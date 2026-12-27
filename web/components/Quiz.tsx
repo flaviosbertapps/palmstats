@@ -50,15 +50,15 @@ export function Quiz({ perguntas: jogo, ano, base }: { perguntas: Pergunta[]; an
     return (
       <div className="quiz">
         <h1>Quiz do Palmeiras {ano}</h1>
-        <p className="sub">{TOTAL} perguntas sobre a temporada, das fáceis às difíceis. No fim, um cartão com sua pontuação para mandar aos amigos.</p>
+        <p className="sub">Que essa foi uma das melhores temporadas da história, todo mundo já sabe. Vamos ver quem lembra dos detalhes.</p>
         <form className="cartao quiz-entrada" onSubmit={(e) => { e.preventDefault(); comecar(); }}>
           <label htmlFor="quiz-nome">Seu nome</label>
           <input id="quiz-nome" value={nome} onChange={(e) => setNome(e.target.value)} maxLength={24} required autoComplete="given-name" />
           <button type="submit" className="quiz-botao">Começar</button>
           <p className="aviso">O nome só aparece no seu cartão. Ele fica neste aparelho e não é enviado para nós.</p>
         </form>
-        <p>Cada acerto vale {PONTOS.facil}, {PONTOS.media} ou {PONTOS.dificil} pontos, conforme a dificuldade. Errar não tira pontos.</p>
-        <p className="aviso">As perguntas são as mesmas para todo mundo, então dá para comparar com os amigos. O cartão mostra se foi sua 1ª tentativa. Base: {base}.</p>
+        <p>São {TOTAL} perguntas. Cada acerto vale {PONTOS.facil}, {PONTOS.media} ou {PONTOS.dificil} pontos, conforme a dificuldade. Errar não tira pontos.</p>
+        <p className="aviso">As perguntas são as mesmas para todo mundo, então dá para comparar com os amigos. No fim sai um cartão com seus pontos, que mostra se foi sua 1ª tentativa. Base: {base}.</p>
       </div>
     );
   }
@@ -70,7 +70,7 @@ export function Quiz({ perguntas: jogo, ano, base }: { perguntas: Pergunta[]; an
   const r = respondida ? respostas[atual] : null;
   const responder = (escolha: string) => {
     if (respondida) return;
-    const certa = escolha === p.certa;
+    const certa = p.todasCertas || escolha === p.certa;
     setRespostas([...respostas, { pergunta: p, escolha, certa, pontos: certa ? PONTOS[p.nivel] : 0 }]);
   };
 
@@ -81,11 +81,11 @@ export function Quiz({ perguntas: jogo, ano, base }: { perguntas: Pergunta[]; an
         <span>{total} pontos</span>
       </div>
       <div className="barra"><span style={{ width: `${(100 * respostas.length) / jogo.length}%` }} /></div>
-      <p className="aviso quiz-nivel">{NOME_NIVEL[p.nivel]}: vale {PONTOS[p.nivel]} pontos</p>
+      <p className="aviso quiz-nivel">{p.rotulo ?? NOME_NIVEL[p.nivel]}: vale {PONTOS[p.nivel]} pontos</p>
       <h1 className="quiz-pergunta" ref={foco} tabIndex={-1}>{p.texto}</h1>
       <div className="quiz-opcoes">
         {p.opcoes.map((o) => {
-          const marca = !r ? "" : o === p.certa ? "certa" : o === r.escolha ? "errada" : "apagada";
+          const marca = !r ? "" : p.todasCertas || o === p.certa ? "certa" : o === r.escolha ? "errada" : "apagada";
           return (
             <button key={o} type="button" className={`quiz-opcao ${marca}`} disabled={!!r} onClick={() => responder(o)}>
               <span>{o}</span>
@@ -156,7 +156,7 @@ function Final({ nome, ano, tentativa, respostas, foco, denovo }: {
         {respostas.map((r) => (
           <li key={r.pergunta.id}>
             <div>{r.pergunta.texto}</div>
-            <div><strong>{r.pergunta.certa}</strong> <span className={r.certa ? "pos" : "neg"}>
+            <div><strong>{r.certa ? r.escolha : r.pergunta.certa}</strong> <span className={r.certa ? "pos" : "neg"}>
               {r.certa ? `você acertou (+${r.pontos})` : `você marcou ${r.escolha}`}
             </span></div>
           </li>

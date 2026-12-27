@@ -14,6 +14,10 @@ export type Pergunta = {
   /** Opções numéricas ou cronológicas: não embaralhar. */
   ordenada?: boolean;
   certa: string;
+  /** Presente: qualquer alternativa vale. */
+  todasCertas?: boolean;
+  /** Aparece no lugar do nome do nível. */
+  rotulo?: string;
   explicacao: string;
 };
 
