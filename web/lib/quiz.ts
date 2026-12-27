@@ -1,10 +1,20 @@
 import { sql } from "@/lib/db";
 import { comp, data, fase, n, num } from "@/lib/format";
 import { CLASSICOS } from "@/lib/comparar";
-import { embaralhar, type Nivel, type Pergunta } from "@/lib/quiz-jogo";
+import { embaralhar, TOTAL, type Nivel, type Pergunta } from "@/lib/quiz-jogo";
 
 const PALMEIRAS_ESPN = 2029;
 const JOGOS_BRASILEIRAO = 380;
+
+/**
+ * O quiz de 2026: as mesmas perguntas, na mesma ordem, para todo mundo (os amigos comparam pontos).
+ * Trocar a lista muda o quiz no ar e invalida as comparações já feitas.
+ */
+const ESCOLHIDAS = [
+  "minutos", "gols", "assistencias", "final-conmebol.libertadores", "goleada",
+  "pior-derrota", "dois-gols-11/10/2026", "penaltis", "sem-gol", "dois-gols-02/04/2026",
+  "primeiro-gol", "vermelhos", "gol-unico-31/05/2026", "garcom", "invicto",
+];
 
 type Partida = {
   id: string; data: Date; competicao_id: string; fase: string | null; mando: string; adversario: string;
@@ -101,7 +111,7 @@ export type DadosQuiz = Awaited<ReturnType<typeof carregar>>;
 /** Todas as perguntas que os dados sustentam. Empate ou dado incompleto elimina a pergunta. */
 export function montarPerguntas(d: DadosQuiz, ano: number): Pergunta[] {
   const banco: Pergunta[] = [];
-  const por = (p: Omit<Pergunta, "limite"> & { limite?: number }) => banco.push({ limite: 1, ...p });
+  const por = (p: Pergunta) => banco.push(p);
 
   // --- Totais por jogador ---
   type Total = { id: string; nome: string; goleiro: boolean; dias: number | null; minutos: number; gols: number; assistencias: number;
@@ -159,11 +169,11 @@ export function montarPerguntas(d: DadosQuiz, ano: number): Pergunta[] {
 
   // --- Ranking de jogadores ---
   lider("minutos", "facil", `Quem foi o jogador com mais minutos em campo pelo Palmeiras em ${ano}?`, itens((t) => t.minutos),
-    (nome, v) => `${nome} jogou ${n(v)} minutos, sem contar acréscimos.`, { fixa: true });
+    (nome, v) => `${nome} jogou ${n(v)} minutos, sem contar acréscimos.`);
   lider("gols", "facil", `Quem foi o artilheiro do Palmeiras em ${ano}?`, itens((t) => t.gols),
-    (nome, v) => `${nome} fez ${plural(v, "gol", "gols")}.`, { fixa: true, folga: perdidos });
+    (nome, v) => `${nome} fez ${plural(v, "gol", "gols")}.`, { folga: perdidos });
   lider("assistencias", "facil", `Quem deu mais assistências pelo Palmeiras em ${ano}?`, itens((t) => t.assistencias),
-    (nome, v) => `${nome} deu ${plural(v, "assistência", "assistências")}.`, { fixa: true });
+    (nome, v) => `${nome} deu ${plural(v, "assistência", "assistências")}.`);
   const maisMinutos = [...jogadores].sort((a, b) => b.minutos - a.minutos)[0];
   if (maisMinutos?.goleiro)
     lider("minutos-linha", "media", `Tirando os goleiros, quem ficou mais minutos em campo em ${ano}?`,
@@ -189,7 +199,7 @@ export function montarPerguntas(d: DadosQuiz, ano: number): Pergunta[] {
     (nome, v) => `${nome} converteu ${plural(v, "pênalti", "pênaltis")}.`);
   const artilheiro = ranking(itens((t) => t.gols), perdidos) && [...jogadores].sort((a, b) => b.gols - a.gols)[0];
   if (artilheiro)
-    // Sai sempre depois da pergunta da artilharia (fácil e fixa), então citar o nome não entrega nada.
+    // Deve vir depois da pergunta da artilharia: citar o nome dele entregaria a resposta.
     lider("garcom", "dificil", `Quem mais deu assistências para gols de ${artilheiro.nome} em ${ano}?`,
       contar(d.gols.filter((g) => g.jogador_id === artilheiro.id), (g) => g.jogador2_id),
       (nome, v) => `${nome} deu ${plural(v, "passe", "passes")} para gols de ${artilheiro.nome}.`);
@@ -228,7 +238,7 @@ export function montarPerguntas(d: DadosQuiz, ano: number): Pergunta[] {
     if (multiplos.length === 1) {
       const [x] = multiplos;
       por({
-        id: `dois-gols-${p.id}`, nivel: "media", tema: "dois-gols", limite: 2, partida: p.id,
+        id: `dois-gols-${data(p.data)}`, nivel: "media", tema: "dois-gols", partida: p.id,
         texto: `${ident(p)}: quem fez ${x.gols} gols para o Palmeiras nesse jogo?`,
         opcoes: [x.nome, ...colegas(p, [x.nome])], certa: x.nome, explicacao: x.gols === p.gols_pro ? `${x.nome} fez todos os gols do Palmeiras no jogo.` : `${x.nome} marcou ${x.gols} dos ${p.gols_pro} gols.`,
       });
@@ -236,7 +246,7 @@ export function montarPerguntas(d: DadosQuiz, ano: number): Pergunta[] {
     const [g] = golsDe(p.id);
     if (p.gols_pro === 1 && p.gols_contra === 0 && g.tipo !== "gol_contra" && g.jogador_nome)
       por({
-        id: `gol-unico-${p.id}`, nivel: "dificil", tema: "gol-unico", limite: 2, partida: p.id,
+        id: `gol-unico-${data(p.data)}`, nivel: "dificil", tema: "gol-unico", partida: p.id,
         texto: `${ident(p)}: quem fez o gol da vitória?`,
         opcoes: [g.jogador_nome, ...colegas(p, [g.jogador_nome])], certa: g.jogador_nome,
         explicacao: `${g.jogador_nome} fez o único gol do jogo${g.minuto === null ? "" : `, aos ${g.minuto} minutos`}.`,
@@ -248,7 +258,7 @@ export function montarPerguntas(d: DadosQuiz, ano: number): Pergunta[] {
     const texto = ([a, b]: number[]) => (p.mando === "fora" ? `${p.adversario} ${b}–${a} Palmeiras` : `Palmeiras ${a}–${b} ${p.adversario}`);
     const outros = embaralhar(PLACARES.filter(([a, b]) => a !== p.gols_pro || b !== p.gols_contra), semente(`placar-${p.adversario}-${data(p.data)}`));
     por({
-      id: `placar-${p.id}`, nivel: "media", tema: "placar", limite: 2, partida: p.id,
+      id: `placar-${data(p.data)}`, nivel: "media", tema: "placar", partida: p.id,
       texto: `Como terminou o clássico contra o ${p.adversario} de ${data(p.data, false)}, pel${artigo(comp(p.competicao_id))}?`,
       opcoes: [placar(p), ...outros.slice(0, 3).map(texto)], certa: placar(p), explicacao: `${ident(p)}.`,
     });
@@ -280,11 +290,11 @@ export function montarPerguntas(d: DadosQuiz, ano: number): Pergunta[] {
   for (const p of d.partidas) if (fase(p.fase) === "Final") finais.set(p.competicao_id, [...(finais.get(p.competicao_id) ?? []), p]);
   for (const [c, jogos] of finais) {
     const rival = jogos[0].adversario;
-    const id = `final-${c}-${ano}`;
+    const id = `final-${c}`;
     const outros = embaralhar([...new Set(d.partidas.filter((p) => p.competicao_id === c && p.adversario !== rival).map((p) => p.adversario))], semente(id)).slice(0, 3);
     if (outros.length >= 2 && jogos.every((p) => p.adversario === rival))
       por({
-        id, nivel: "facil", tema: "final", limite: 2, partida: jogos[0].id, texto: `Quem foi o adversário do Palmeiras na final d${artigo(comp(c))} ${ano}?`,
+        id, nivel: "facil", tema: "final", partida: jogos[0].id, texto: `Quem foi o adversário do Palmeiras na final d${artigo(comp(c))} ${ano}?`,
         opcoes: [rival, ...outros], certa: rival, explicacao: `${jogos.map(ident).join(" e ")}.`,
       });
   }
@@ -345,7 +355,20 @@ export function montarPerguntas(d: DadosQuiz, ano: number): Pergunta[] {
   return banco.filter((p) => p.opcoes.length >= 3 && new Set(p.opcoes).size === p.opcoes.length);
 }
 
+/** As 15 escolhidas. Se uma correção de dados derrubar alguma, entra a primeira reserva do mesmo nível. */
+export function montarQuiz(banco: Pergunta[]): Pergunta[] {
+  const NIVEL: Nivel[] = ["facil", "media", "dificil"];
+  const quiz = ESCOLHIDAS.map((id) => banco.find((p) => p.id === id) ?? null);
+  quiz.forEach((p, i) => {
+    if (p) return;
+    const nivel = NIVEL[Math.floor(i / (TOTAL / NIVEL.length))];
+    quiz[i] = banco.find((r) => r.nivel === nivel && !quiz.some((q) => q && (q.tema === r.tema || (q.partida && q.partida === r.partida)))) ?? null;
+  });
+  // Alternativas também na mesma ordem para todos.
+  return quiz.filter((p) => p !== null).map((p) => (p.ordenada ? p : { ...p, opcoes: embaralhar(p.opcoes, semente(`ordem-${p.id}`)) }));
+}
+
 export async function perguntas(ano: number) {
   const d = await carregar(ano);
-  return { banco: montarPerguntas(d, ano), jogos: d.partidas.length, ate: d.partidas.at(-1)?.data ?? null };
+  return { quiz: montarQuiz(montarPerguntas(d, ano)), jogos: d.partidas.length, ate: d.partidas.at(-1)?.data ?? null };
 }

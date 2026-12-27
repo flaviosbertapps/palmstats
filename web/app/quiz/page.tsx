@@ -13,9 +13,9 @@ export const metadata: Metadata = {
 export const revalidate = 3600;
 
 export default async function PaginaQuiz() {
-  const { banco, jogos, ate } = await perguntas(ANO);
-  if (banco.length < TOTAL || !ate) {
+  const { quiz, jogos, ate } = await perguntas(ANO);
+  if (quiz.length < TOTAL || !ate) {
     return (<><h1>Quiz {ANO}</h1><p className="sub">Ainda não há jogos suficientes de {ANO} no banco para montar o quiz.</p></>);
   }
-  return <Quiz banco={banco} ano={ANO} base={`${jogos} jogos oficiais, até ${data(ate)}`} />;
+  return <Quiz perguntas={quiz} ano={ANO} base={`${jogos} jogos oficiais, até ${data(ate)}`} />;
 }

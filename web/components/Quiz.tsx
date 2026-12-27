@@ -1,18 +1,21 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { NOME_NIVEL, NIVEIS, PONTOS, sortear, titulo, TOTAL, type Pergunta } from "@/lib/quiz-jogo";
+import { NOME_NIVEL, NIVEIS, PONTOS, titulo, TOTAL, type Pergunta } from "@/lib/quiz-jogo";
 
 type Situacao = "certa" | "errada" | "pulada";
 type Resposta = { pergunta: Pergunta; escolha: string | null; situacao: Situacao; pontos: number };
 
 const CHAVE_NOME = "palmstats-quiz-nome";
+const chaveTentativas = (ano: number) => `palmstats-quiz-${ano}-tentativas`;
 const QUADRADO: Record<Situacao, string> = { certa: "🟩", errada: "🟥", pulada: "⬜" };
 const comSinal = (v: number) => (v > 0 ? `+${v}` : v < 0 ? `−${-v}` : "0");
 const semSinal = (v: number) => (v < 0 ? `−${-v}` : `${v}`);
 
-export function Quiz({ banco, ano, base }: { banco: Pergunta[]; ano: number; base: string }) {
+export function Quiz({ perguntas: jogo, ano, base }: { perguntas: Pergunta[]; ano: number; base: string }) {
   const [nome, setNome] = useState("");
-  const [jogo, setJogo] = useState<Pergunta[] | null>(null);
+  const [comecou, setComecou] = useState(false);
+  /** Null quando o navegador não deixa guardar a contagem. */
+  const [tentativa, setTentativa] = useState<number | null>(null);
   const [respostas, setRespostas] = useState<Resposta[]>([]);
   const [atual, setAtual] = useState(0);
   const foco = useRef<HTMLHeadingElement>(null);
@@ -23,11 +26,11 @@ export function Quiz({ banco, ano, base }: { banco: Pergunta[]; ano: number; bas
     try { setNome(localStorage.getItem(CHAVE_NOME) ?? ""); } catch {}
   }, []);
   useEffect(() => {
-    if (!jogo) return;
+    if (!comecou) return;
     foco.current?.focus({ preventScroll: true });
     // Tira o cabeçalho do site da tela: no celular ele cortaria o cartão no print.
     foco.current?.closest(".quiz")?.scrollIntoView();
-  }, [jogo, atual]);
+  }, [comecou, atual, tentativa]);
   const respondida = respostas.length > atual;
   useEffect(() => { if (respondida) proxima.current?.focus({ preventScroll: true }); }, [respondida]);
 
@@ -36,12 +39,18 @@ export function Quiz({ banco, ano, base }: { banco: Pergunta[]; ano: number; bas
     if (!limpo) return;
     setNome(limpo);
     try { localStorage.setItem(CHAVE_NOME, limpo); } catch {}
+    // Conta ao começar, não ao terminar: senão bastaria abandonar no meio e refazer como "1ª".
+    try {
+      const t = Number(localStorage.getItem(chaveTentativas(ano)) ?? 0) + 1;
+      localStorage.setItem(chaveTentativas(ano), String(t));
+      setTentativa(t);
+    } catch { setTentativa(null); }
     setRespostas([]);
     setAtual(0);
-    setJogo(sortear(banco));
+    setComecou(true);
   };
 
-  if (!jogo) {
+  if (!comecou) {
     return (
       <div className="quiz">
         <h1>Quiz do Palmeiras {ano}</h1>
@@ -63,13 +72,13 @@ export function Quiz({ banco, ano, base }: { banco: Pergunta[]; ano: number; bas
             </tbody>
           </table>
         </div>
-        <p className="aviso">As perguntas mudam a cada partida, sempre com o mesmo equilíbrio de dificuldade. Base: {base}.</p>
+        <p className="aviso">As perguntas são as mesmas para todo mundo, então dá para comparar com os amigos. O cartão mostra se foi sua 1ª tentativa. Base: {base}.</p>
       </div>
     );
   }
 
   const total = respostas.reduce((s, r) => s + r.pontos, 0);
-  if (atual >= jogo.length) return <Final nome={nome} ano={ano} respostas={respostas} foco={foco} denovo={comecar} />;
+  if (atual >= jogo.length) return <Final nome={nome} ano={ano} tentativa={tentativa} respostas={respostas} foco={foco} denovo={comecar} />;
 
   const p = jogo[atual];
   const r = respondida ? respostas[atual] : null;
@@ -118,8 +127,8 @@ export function Quiz({ banco, ano, base }: { banco: Pergunta[]; ano: number; bas
   );
 }
 
-function Final({ nome, ano, respostas, foco, denovo }: {
-  nome: string; ano: number; respostas: Resposta[]; foco: React.RefObject<HTMLHeadingElement | null>; denovo: () => void;
+function Final({ nome, ano, tentativa, respostas, foco, denovo }: {
+  nome: string; ano: number; tentativa: number | null; respostas: Resposta[]; foco: React.RefObject<HTMLHeadingElement | null>; denovo: () => void;
 }) {
   const [aviso, setAviso] = useState("");
   const total = respostas.reduce((s, r) => s + r.pontos, 0);
@@ -130,7 +139,7 @@ function Final({ nome, ano, respostas, foco, denovo }: {
   const endereco = `${window.location.origin}/quiz`;
 
   const compartilhar = async () => {
-    const texto = `Fiz ${semSinal(total)} de ${maximo} pontos no Quiz do Palmeiras ${ano} do PalmStats: ${titulo(total, maximo)}.\n` +
+    const texto = `Fiz ${semSinal(total)} de ${maximo} pontos no Quiz do Palmeiras ${ano} do PalmStats${tentativa ? `, na ${tentativa}ª tentativa` : ""}: ${titulo(total, maximo)}.\n` +
       `${respostas.map((r) => QUADRADO[r.situacao]).join("")}\nFaz mais que eu?`;
     try {
       if (navigator.share) { await navigator.share({ text: texto, url: endereco }); return; }
@@ -151,7 +160,7 @@ function Final({ nome, ano, respostas, foco, denovo }: {
         <div className="quiz-grade" aria-hidden="true">
           {respostas.map((r, i) => <i key={i} className={r.situacao}>{r.situacao === "certa" ? "✓" : r.situacao === "errada" ? "✗" : "–"}</i>)}
         </div>
-        <p className="quiz-contas">{contas}</p>
+        <p className="quiz-contas">{contas}{tentativa && <><br />{tentativa}ª tentativa</>}</p>
         <p className="quiz-endereco">{endereco.replace(/^https?:\/\//, "")}</p>
       </section>
       <div className="quiz-acoes">
