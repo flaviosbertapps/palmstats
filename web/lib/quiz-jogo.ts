@@ -38,13 +38,14 @@ export function embaralhar<T>(itens: readonly T[], sorteio: () => number): T[] {
   return a;
 }
 
-/** Chutar tudo rende uns 25% dos pontos: as duas faixas de baixo ficam em volta disso. */
-export function titulo(pontos: number, maximo: number) {
-  const f = pontos / maximo;
-  if (f >= 0.95) return "Enciclopédia alviverde";
-  if (f >= 0.75) return "Craque da arquibancada";
-  if (f >= 0.55) return "Titular absoluto";
-  if (f >= 0.35) return "Reserva de luxo";
-  if (f >= 0.15) return "Ainda no aquecimento";
-  return "Rival infiltrado";
-}
+/** Pontuação mínima de cada nível (máximo 300; o presente garante 30 e chutar tudo rende uns 98). */
+const JOGADORES: [number, string][] = [
+  [270, "Gustavo Gómez"],
+  [220, "Flaco López"],
+  [170, "Marlon Freitas"],
+  [120, "Carlos Miguel"],
+  [70, "Felipe Anderson"],
+  [0, "Khellven"],
+];
+
+export const nivelJogador = (pontos: number) => JOGADORES.find(([min]) => pontos >= min)![1];

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { NOME_NIVEL, PONTOS, titulo, TOTAL, type Pergunta } from "@/lib/quiz-jogo";
+import { NOME_NIVEL, PONTOS, nivelJogador, TOTAL, type Pergunta } from "@/lib/quiz-jogo";
 
 type Resposta = { pergunta: Pergunta; escolha: string; certa: boolean; pontos: number };
 
@@ -122,7 +122,7 @@ function Final({ nome, ano, tentativa, respostas, foco, denovo }: {
   const endereco = `${window.location.origin}/quiz`;
 
   const compartilhar = async () => {
-    const texto = `Fiz ${total} de ${maximo} pontos no Quiz do Palmeiras ${ano} do PalmStats${tentativa ? `, na ${tentativa}ª tentativa` : ""}: ${titulo(total, maximo)}.\n` +
+    const texto = `Fiz ${total} de ${maximo} pontos no Quiz do Palmeiras ${ano} do PalmStats${tentativa ? `, na ${tentativa}ª tentativa` : ""}: nível ${nivelJogador(total)}.\n` +
       `${respostas.map((r) => (r.certa ? "🟩" : "🟥")).join("")}\nFaz mais que eu?`;
     try {
       if (navigator.share) { await navigator.share({ text: texto, url: endereco }); return; }
@@ -139,7 +139,7 @@ function Final({ nome, ano, tentativa, respostas, foco, denovo }: {
         <div className="quiz-marca"><strong>PalmStats</strong><span>Quiz do Palmeiras {ano}</span></div>
         <h1 ref={foco} tabIndex={-1}>{nome}</h1>
         <p className="quiz-pontos"><strong>{total}</strong><span>de {maximo} pontos</span></p>
-        <p className="quiz-titulo">{titulo(total, maximo)}</p>
+        <p className="quiz-titulo">Nível {nivelJogador(total)}</p>
         <div className="quiz-grade" aria-hidden="true">
           {respostas.map((r, i) => <i key={i} className={r.certa ? "certa" : "errada"}>{r.certa ? "✓" : "✗"}</i>)}
         </div>
