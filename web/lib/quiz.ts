@@ -1,5 +1,5 @@
 import { sql } from "@/lib/db";
-import { comp, data, n, num } from "@/lib/format";
+import { comp, data, fase, n, num } from "@/lib/format";
 import { CLASSICOS } from "@/lib/comparar";
 import { embaralhar, TOTAL, type Nivel, type Pergunta } from "@/lib/quiz-jogo";
 
@@ -13,7 +13,7 @@ const JOGOS_BRASILEIRAO = 380;
 const ESCOLHIDAS = [
   "vice-minutos", "gols", "assistencias", "goleada", "pior-derrota",
   "dois-gols-11/10/2026", "penaltis", "gol-unico-21/03/2026", "sem-gol", "dois-gols-02/04/2026",
-  "primeiro-gol", "vermelhos", "gol-unico-31/05/2026", "garcom", "invicto",
+  "primeiro-gol", "vermelhos", "gol-unico-31/05/2026", "garcom", "presente",
 ];
 
 type Partida = {
@@ -273,6 +273,18 @@ export function montarPerguntas(d: DadosQuiz, ano: number): Pergunta[] {
         opcoes: [g.jogador_nome, ...colegas(primeiro, [g.jogador_nome])], certa: g.jogador_nome, explicacao: `${g.jogador_nome} marcou em ${ident(primeiro)}.`,
       });
   }
+
+  // O gol do título da Libertadores. O texto é escrito à mão; minuto e placar vêm do banco.
+  const decisao = d.partidas.find((p) => p.competicao_id === "conmebol.libertadores" && fase(p.fase) === "Final" && fecha(p));
+  const doTitulo = decisao && golsDe(decisao.id)[0];
+  if (decisao && doTitulo?.jogador_nome === "Ramón Sosa")
+    por({
+      id: "presente", nivel: "dificil", tema: "presente", rotulo: "Presente de Natal", partida: decisao.id,
+      texto: "Marlon, Arthur, Arias, Sosa, gol. Que gol é esse?",
+      opcoes: ["O gol do título da Libertadores", "O gol do tetra da América", "O gol que fez o prédio inteiro tremer", "Aquele que eu já revi umas 300 vezes"],
+      ordenada: true, todasCertas: true, certa: "O gol do título da Libertadores",
+      explicacao: `Não tinha como errar: ${doTitulo.jogador_nome}, aos ${doTitulo.minuto} minutos, ${ident(decisao)}. Feliz Natal, campeão da América!`,
+    });
 
   // --- Adversários ---
   const extremo = (id: string, nivel: Nivel, texto: string, jogos: Partida[], saldo: (p: Partida) => number) => {
