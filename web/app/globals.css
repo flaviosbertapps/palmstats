@@ -182,7 +182,7 @@ ul.alertas li { border-left: 4px solid #c0392b; padding: .4rem .75rem; margin: .
 .quiz-pontos span { color: #cfe5d9; }
 .quiz-titulo { font-size: 20px; font-weight: 700; margin: 0 0 20px; }
 .quiz-grade { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; max-width: 250px; margin: 0 auto 14px; }
-.quiz-grade i { font-style: normal; font-weight: 700; border-radius: 6px; padding: 4px 0; background: #2b6650; }
+.quiz-grade i { font-style: normal; font-weight: 700; border-radius: 6px; padding: 4px 0; }
 .quiz-grade i.certa { background: #fff; color: #00432a; }
 .quiz-grade i.errada { background: #b83427; }
 .quiz-contas { margin: 0; }

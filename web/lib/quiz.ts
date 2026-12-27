@@ -1,5 +1,5 @@
 import { sql } from "@/lib/db";
-import { comp, data, fase, n, num } from "@/lib/format";
+import { comp, data, n, num } from "@/lib/format";
 import { CLASSICOS } from "@/lib/comparar";
 import { embaralhar, TOTAL, type Nivel, type Pergunta } from "@/lib/quiz-jogo";
 
@@ -11,8 +11,8 @@ const JOGOS_BRASILEIRAO = 380;
  * Trocar a lista muda o quiz no ar e invalida as comparações já feitas.
  */
 const ESCOLHIDAS = [
-  "minutos", "gols", "assistencias", "final-conmebol.libertadores", "goleada",
-  "pior-derrota", "dois-gols-11/10/2026", "penaltis", "sem-gol", "dois-gols-02/04/2026",
+  "minutos", "gols", "assistencias", "goleada", "pior-derrota",
+  "dois-gols-11/10/2026", "penaltis", "gol-unico-21/03/2026", "sem-gol", "dois-gols-02/04/2026",
   "primeiro-gol", "vermelhos", "gol-unico-31/05/2026", "garcom", "invicto",
 ];
 
@@ -246,7 +246,7 @@ export function montarPerguntas(d: DadosQuiz, ano: number): Pergunta[] {
     const [g] = golsDe(p.id);
     if (p.gols_pro === 1 && p.gols_contra === 0 && g.tipo !== "gol_contra" && g.jogador_nome)
       por({
-        id: `gol-unico-${data(p.data)}`, nivel: "dificil", tema: "gol-unico", partida: p.id,
+        id: `gol-unico-${data(p.data)}`, nivel: CLASSICOS.includes(p.adversario) ? "media" : "dificil", tema: "gol-unico", partida: p.id,
         texto: `${ident(p)}: quem fez o gol da vitória?`,
         opcoes: [g.jogador_nome, ...colegas(p, [g.jogador_nome])], certa: g.jogador_nome,
         explicacao: `${g.jogador_nome} fez o único gol do jogo${g.minuto === null ? "" : `, aos ${g.minuto} minutos`}.`,
@@ -283,21 +283,8 @@ export function montarPerguntas(d: DadosQuiz, ano: number): Pergunta[] {
   };
   extremo("goleada", "facil", `Contra qual adversário o Palmeiras conseguiu a vitória mais larga (maior diferença de gols) de ${ano}?`,
     d.partidas.filter((p) => p.resultado === "V"), (p) => p.gols_pro - p.gols_contra);
-  extremo("pior-derrota", "media", `Para qual adversário o Palmeiras sofreu a derrota mais larga (maior diferença de gols) de ${ano}?`,
+  extremo("pior-derrota", "facil", `Para qual adversário o Palmeiras sofreu a derrota mais larga (maior diferença de gols) de ${ano}?`,
     d.partidas.filter((p) => p.resultado === "D"), (p) => p.gols_contra - p.gols_pro);
-
-  const finais = new Map<string, Partida[]>();
-  for (const p of d.partidas) if (fase(p.fase) === "Final") finais.set(p.competicao_id, [...(finais.get(p.competicao_id) ?? []), p]);
-  for (const [c, jogos] of finais) {
-    const rival = jogos[0].adversario;
-    const id = `final-${c}`;
-    const outros = embaralhar([...new Set(d.partidas.filter((p) => p.competicao_id === c && p.adversario !== rival).map((p) => p.adversario))], semente(id)).slice(0, 3);
-    if (outros.length >= 2 && jogos.every((p) => p.adversario === rival))
-      por({
-        id, nivel: "facil", tema: "final", partida: jogos[0].id, texto: `Quem foi o adversário do Palmeiras na final d${artigo(comp(c))} ${ano}?`,
-        opcoes: [rival, ...outros], certa: rival, explicacao: `${jogos.map(ident).join(" e ")}.`,
-      });
-  }
 
   // --- Números do time ---
   const numero = (id: string, nivel: Nivel, texto: string, certo: number, passo: number, explicacao: string,

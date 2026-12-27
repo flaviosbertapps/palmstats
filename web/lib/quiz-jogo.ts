@@ -20,12 +20,8 @@ export type Pergunta = {
 export const NIVEIS: Nivel[] = ["facil", "media", "dificil"];
 export const NOME_NIVEL: Record<Nivel, string> = { facil: "Fácil", media: "Média", dificil: "Difícil" };
 
-/** O erro custa metade do acerto: com 4 opções, chutar no escuro perde pontos na média. */
-export const PONTOS: Record<Nivel, { acerto: number; erro: number }> = {
-  facil: { acerto: 10, erro: -5 },
-  media: { acerto: 20, erro: -10 },
-  dificil: { acerto: 30, erro: -15 },
-};
+/** Só o acerto pontua; errar vale zero. */
+export const PONTOS: Record<Nivel, number> = { facil: 10, media: 20, dificil: 30 };
 
 export const TOTAL = 15;
 
@@ -38,12 +34,13 @@ export function embaralhar<T>(itens: readonly T[], sorteio: () => number): T[] {
   return a;
 }
 
+/** Chutar tudo rende uns 25% dos pontos: as duas faixas de baixo ficam em volta disso. */
 export function titulo(pontos: number, maximo: number) {
   const f = pontos / maximo;
   if (f >= 0.95) return "Enciclopédia alviverde";
   if (f >= 0.75) return "Craque da arquibancada";
-  if (f >= 0.5) return "Titular absoluto";
-  if (f >= 0.25) return "Reserva de luxo";
-  if (f >= 0) return "Ainda no aquecimento";
+  if (f >= 0.55) return "Titular absoluto";
+  if (f >= 0.35) return "Reserva de luxo";
+  if (f >= 0.15) return "Ainda no aquecimento";
   return "Rival infiltrado";
 }

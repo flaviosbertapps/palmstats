@@ -1,15 +1,11 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { NOME_NIVEL, NIVEIS, PONTOS, titulo, TOTAL, type Pergunta } from "@/lib/quiz-jogo";
+import { NOME_NIVEL, PONTOS, titulo, TOTAL, type Pergunta } from "@/lib/quiz-jogo";
 
-type Situacao = "certa" | "errada" | "pulada";
-type Resposta = { pergunta: Pergunta; escolha: string | null; situacao: Situacao; pontos: number };
+type Resposta = { pergunta: Pergunta; escolha: string; certa: boolean; pontos: number };
 
 const CHAVE_NOME = "palmstats-quiz-nome";
 const chaveTentativas = (ano: number) => `palmstats-quiz-${ano}-tentativas`;
-const QUADRADO: Record<Situacao, string> = { certa: "🟩", errada: "🟥", pulada: "⬜" };
-const comSinal = (v: number) => (v > 0 ? `+${v}` : v < 0 ? `−${-v}` : "0");
-const semSinal = (v: number) => (v < 0 ? `−${-v}` : `${v}`);
 
 export function Quiz({ perguntas: jogo, ano, base }: { perguntas: Pergunta[]; ano: number; base: string }) {
   const [nome, setNome] = useState("");
@@ -61,17 +57,7 @@ export function Quiz({ perguntas: jogo, ano, base }: { perguntas: Pergunta[]; an
           <button type="submit" className="quiz-botao">Começar</button>
           <p className="aviso">O nome só aparece no seu cartão. Ele fica neste aparelho e não é enviado para nós.</p>
         </form>
-        <h2>Pontuação</h2>
-        <div className="tabela">
-          <table>
-            <thead><tr><th>Pergunta</th><th className="num">Acerto</th><th className="num">Erro</th><th className="num">Pular</th></tr></thead>
-            <tbody>
-              {NIVEIS.map((v) => (
-                <tr key={v}><td>{NOME_NIVEL[v]}</td><td className="num">{comSinal(PONTOS[v].acerto)}</td><td className="num">{comSinal(PONTOS[v].erro)}</td><td className="num">0</td></tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <p>Cada acerto vale {PONTOS.facil}, {PONTOS.media} ou {PONTOS.dificil} pontos, conforme a dificuldade. Errar não tira pontos.</p>
         <p className="aviso">As perguntas são as mesmas para todo mundo, então dá para comparar com os amigos. O cartão mostra se foi sua 1ª tentativa. Base: {base}.</p>
       </div>
     );
@@ -82,21 +68,20 @@ export function Quiz({ perguntas: jogo, ano, base }: { perguntas: Pergunta[]; an
 
   const p = jogo[atual];
   const r = respondida ? respostas[atual] : null;
-  const responder = (escolha: string | null) => {
+  const responder = (escolha: string) => {
     if (respondida) return;
-    const situacao: Situacao = escolha === null ? "pulada" : escolha === p.certa ? "certa" : "errada";
-    const pontos = situacao === "certa" ? PONTOS[p.nivel].acerto : situacao === "errada" ? PONTOS[p.nivel].erro : 0;
-    setRespostas([...respostas, { pergunta: p, escolha, situacao, pontos }]);
+    const certa = escolha === p.certa;
+    setRespostas([...respostas, { pergunta: p, escolha, certa, pontos: certa ? PONTOS[p.nivel] : 0 }]);
   };
 
   return (
     <div className="quiz">
       <div className="quiz-topo">
         <span>Pergunta {atual + 1} de {jogo.length}</span>
-        <span>{semSinal(total)} pontos</span>
+        <span>{total} pontos</span>
       </div>
       <div className="barra"><span style={{ width: `${(100 * respostas.length) / jogo.length}%` }} /></div>
-      <p className="aviso quiz-nivel">{NOME_NIVEL[p.nivel]}: acerto {comSinal(PONTOS[p.nivel].acerto)}, erro {comSinal(PONTOS[p.nivel].erro)}</p>
+      <p className="aviso quiz-nivel">{NOME_NIVEL[p.nivel]}: vale {PONTOS[p.nivel]} pontos</p>
       <h1 className="quiz-pergunta" ref={foco} tabIndex={-1}>{p.texto}</h1>
       <div className="quiz-opcoes">
         {p.opcoes.map((o) => {
@@ -113,16 +98,16 @@ export function Quiz({ perguntas: jogo, ano, base }: { perguntas: Pergunta[]; an
       <div aria-live="polite">
         {r && (
           <p className="quiz-retorno">
-            <strong className={r.situacao === "certa" ? "pos" : r.situacao === "errada" ? "neg" : ""}>
-              {r.situacao === "certa" ? "Acertou" : r.situacao === "errada" ? "Errou" : "Pulou"} ({comSinal(r.pontos)}).
-            </strong>{" "}
+            <strong className={r.certa ? "pos" : "neg"}>{r.certa ? `Acertou (+${r.pontos}).` : "Errou."}</strong>{" "}
             {p.explicacao}
           </p>
         )}
       </div>
-      {r
-        ? <button type="button" ref={proxima} className="quiz-botao" onClick={() => setAtual(atual + 1)}>{atual + 1 < jogo.length ? "Próxima" : "Ver resultado"}</button>
-        : <button type="button" className="quiz-botao secundario" onClick={() => responder(null)}>Pular</button>}
+      {r && (
+        <button type="button" ref={proxima} className="quiz-botao" onClick={() => setAtual(atual + 1)}>
+          {atual + 1 < jogo.length ? "Próxima" : "Ver resultado"}
+        </button>
+      )}
     </div>
   );
 }
@@ -132,15 +117,13 @@ function Final({ nome, ano, tentativa, respostas, foco, denovo }: {
 }) {
   const [aviso, setAviso] = useState("");
   const total = respostas.reduce((s, r) => s + r.pontos, 0);
-  const maximo = respostas.reduce((s, r) => s + PONTOS[r.pergunta.nivel].acerto, 0);
-  const conta = (s: Situacao) => respostas.filter((r) => r.situacao === s).length;
-  const contas = ([["certa", "certas"], ["errada", "erradas"], ["pulada", "puladas"]] as [Situacao, string][])
-    .map(([um, varias]) => `${conta(um)} ${conta(um) === 1 ? um : varias}`).join(" · ");
+  const maximo = respostas.reduce((s, r) => s + PONTOS[r.pergunta.nivel], 0);
+  const certas = respostas.filter((r) => r.certa).length;
   const endereco = `${window.location.origin}/quiz`;
 
   const compartilhar = async () => {
-    const texto = `Fiz ${semSinal(total)} de ${maximo} pontos no Quiz do Palmeiras ${ano} do PalmStats${tentativa ? `, na ${tentativa}ª tentativa` : ""}: ${titulo(total, maximo)}.\n` +
-      `${respostas.map((r) => QUADRADO[r.situacao]).join("")}\nFaz mais que eu?`;
+    const texto = `Fiz ${total} de ${maximo} pontos no Quiz do Palmeiras ${ano} do PalmStats${tentativa ? `, na ${tentativa}ª tentativa` : ""}: ${titulo(total, maximo)}.\n` +
+      `${respostas.map((r) => (r.certa ? "🟩" : "🟥")).join("")}\nFaz mais que eu?`;
     try {
       if (navigator.share) { await navigator.share({ text: texto, url: endereco }); return; }
       await navigator.clipboard.writeText(`${texto}\n${endereco}`);
@@ -155,12 +138,12 @@ function Final({ nome, ano, tentativa, respostas, foco, denovo }: {
       <section className="quiz-cartao" aria-label="Seu resultado">
         <div className="quiz-marca"><strong>PalmStats</strong><span>Quiz do Palmeiras {ano}</span></div>
         <h1 ref={foco} tabIndex={-1}>{nome}</h1>
-        <p className="quiz-pontos"><strong>{semSinal(total)}</strong><span>de {maximo} pontos</span></p>
+        <p className="quiz-pontos"><strong>{total}</strong><span>de {maximo} pontos</span></p>
         <p className="quiz-titulo">{titulo(total, maximo)}</p>
         <div className="quiz-grade" aria-hidden="true">
-          {respostas.map((r, i) => <i key={i} className={r.situacao}>{r.situacao === "certa" ? "✓" : r.situacao === "errada" ? "✗" : "–"}</i>)}
+          {respostas.map((r, i) => <i key={i} className={r.certa ? "certa" : "errada"}>{r.certa ? "✓" : "✗"}</i>)}
         </div>
-        <p className="quiz-contas">{contas}{tentativa && <><br />{tentativa}ª tentativa</>}</p>
+        <p className="quiz-contas">{certas} de {respostas.length} certas{tentativa && <><br />{tentativa}ª tentativa</>}</p>
         <p className="quiz-endereco">{endereco.replace(/^https?:\/\//, "")}</p>
       </section>
       <div className="quiz-acoes">
@@ -173,8 +156,8 @@ function Final({ nome, ano, tentativa, respostas, foco, denovo }: {
         {respostas.map((r) => (
           <li key={r.pergunta.id}>
             <div>{r.pergunta.texto}</div>
-            <div><strong>{r.pergunta.certa}</strong> <span className={r.situacao === "certa" ? "pos" : r.situacao === "errada" ? "neg" : "aviso"}>
-              {r.situacao === "certa" ? "você acertou" : r.situacao === "errada" ? `você marcou ${r.escolha}` : "você pulou"} ({comSinal(r.pontos)})
+            <div><strong>{r.pergunta.certa}</strong> <span className={r.certa ? "pos" : "neg"}>
+              {r.certa ? `você acertou (+${r.pontos})` : `você marcou ${r.escolha}`}
             </span></div>
           </li>
         ))}
