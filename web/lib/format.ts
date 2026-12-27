@@ -43,6 +43,7 @@ export const COMPETICAO_CURTA: Record<string, string> = {
   "conmebol.recopa": "Recopa",
   "bra.supercopa_do_brazil": "Supercopa",
   "fifa.cwc": "Mundial",
+  "fifa.intercontinental_cup": "Copa Intercontinental",
   "club.friendly": "Amistoso",
 };
 
