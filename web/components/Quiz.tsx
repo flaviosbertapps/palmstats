@@ -55,7 +55,7 @@ export function Quiz({ perguntas: jogo, ano, base }: { perguntas: Pergunta[]; an
           <label htmlFor="quiz-nome">Seu nome</label>
           <input id="quiz-nome" value={nome} onChange={(e) => setNome(e.target.value)} maxLength={24} required autoComplete="given-name" />
           <button type="submit" className="quiz-botao">Começar</button>
-          <p className="aviso">O nome só aparece no seu cartão. Ele fica neste aparelho e não é enviado para nós.</p>
+          <p className="aviso">Ao terminar, seu nome e sua pontuação ficam guardados. Só o dono do site vê a lista.</p>
         </form>
         <p>São {TOTAL} perguntas. Cada acerto vale {PONTOS.facil}, {PONTOS.media} ou {PONTOS.dificil} pontos, conforme a dificuldade. Errar não tira pontos.</p>
         <p className="aviso">As perguntas são as mesmas para todo mundo, então dá para comparar com os amigos. No fim sai um cartão com seus pontos, que mostra se foi sua 1ª tentativa. Base: {base}.</p>
@@ -71,7 +71,14 @@ export function Quiz({ perguntas: jogo, ano, base }: { perguntas: Pergunta[]; an
   const responder = (escolha: string) => {
     if (respondida) return;
     const certa = p.todasCertas || escolha === p.certa;
-    setRespostas([...respostas, { pergunta: p, escolha, certa, pontos: certa ? PONTOS[p.nivel] : 0 }]);
+    const novas = [...respostas, { pergunta: p, escolha, certa, pontos: certa ? PONTOS[p.nivel] : 0 }];
+    setRespostas(novas);
+    if (novas.length < jogo.length) return;
+    // Última resposta: guarda já, porque a pessoa pode fechar antes do cartão. Se falhar, o jogo segue.
+    fetch("/quiz/resultado", {
+      method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ano, nome, tentativa, pontos: novas.reduce((s, r) => s + r.pontos, 0), acertos: novas.filter((r) => r.certa).length }),
+    }).catch(() => {});
   };
 
   return (

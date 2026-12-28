@@ -57,7 +57,7 @@ CSVs manuais ───────┘         │
 
 ## Banco (Supabase)
 
-Tabelas: `partidas`, `participacoes` (jogador do Palmeiras × partida), `eventos` (dos dois times), `estatisticas_time` (lado `pro`/`contra`), `jogadores`, `tecnicos`, `passagens_tecnico`, `clubes`, `estadios`, `competicoes` e `revisao` (fila interna, sem acesso público). Views: `v_partidas`, `v_jogador_temporada`, `v_tecnicos`. A leitura é pública por RLS.
+Tabelas: `partidas`, `participacoes` (jogador do Palmeiras × partida), `eventos` (dos dois times), `estatisticas_time` (lado `pro`/`contra`), `jogadores`, `tecnicos`, `passagens_tecnico`, `clubes`, `estadios`, `competicoes`, `revisao` (fila interna, sem acesso público) e `quiz_resultados` (nome e pontos de quem terminou o quiz; gravada pelo site, sem acesso público). Views: `v_partidas`, `v_jogador_temporada`, `v_tecnicos`. A leitura é pública por RLS.
 
 **Regras que não podem ser quebradas:**
 1. **NULL ≠ 0.** Estatística ausente na fonte fica NULL e o site mostra "–". As taxas por 90 minutos usam só os minutos em que aquele dado existe.
@@ -72,7 +72,7 @@ Tabelas: `partidas`, `participacoes` (jogador do Palmeiras × partida), `eventos
 
 ## Site (`web/`)
 
-Páginas: `/brasileirao` (tabela com projeção, chance de título ao longo do ano, ritmo × campanhas de título; lê `liga_projecoes` e `liga_jogos`), `/aproveitamento`, `/2026` (análise da temporada com xG), `/escalacao` (xG do time com cada jogador e dupla em campo, por setor), `/` (início, "neste dia"), `/explorar` (filtros combináveis e "com e sem o jogador"), `/comparar` (dois jogadores, por 90 minutos, gols decisivos, juntos e separados), `/partidas`, `/partidas/[id]`, `/jogadores`, `/jogadores/[id]`, `/adversarios/[id]`, `/tecnicos`, `/curiosidades` e `/quiz` (15 perguntas sobre 2026, com cartão de resultado para print).
+Páginas: `/brasileirao` (tabela com projeção, chance de título ao longo do ano, ritmo × campanhas de título; lê `liga_projecoes` e `liga_jogos`), `/aproveitamento`, `/2026` (análise da temporada com xG), `/escalacao` (xG do time com cada jogador e dupla em campo, por setor), `/` (início, "neste dia"), `/explorar` (filtros combináveis e "com e sem o jogador"), `/comparar` (dois jogadores, por 90 minutos, gols decisivos, juntos e separados), `/partidas`, `/partidas/[id]`, `/jogadores`, `/jogadores/[id]`, `/adversarios/[id]`, `/tecnicos`, `/curiosidades` e `/quiz` (15 perguntas sobre 2026, com cartão de resultado para print). `/admin` (sem link no site, senha na variável `ADMIN_SENHA`) lista quem terminou o quiz.
 
 Convenções:
 - SQL só no servidor (`lib/db.ts`, biblioteca `postgres`, `prepare: false`); páginas com `revalidate = 3600`.
@@ -86,7 +86,7 @@ Convenções:
 ## Operação
 
 - **GitHub** (Settings → Secrets and variables → Actions): secret `SUPABASE_DB_URL` (string do *Session pooler*, porta 5432) e variável `CARGA_ATIVA=true`. A carga inicial é disparada manualmente com `de=2015`, `ate=2025`.
-- **Vercel**: Root Directory `web`, variável `DATABASE_URL` (string do *Transaction pooler*, porta 6543). O build consulta o banco. Vercel Web Analytics está instalado; é preciso ativá-lo no painel.
+- **Vercel**: Root Directory `web`, variáveis `DATABASE_URL` (string do *Transaction pooler*, porta 6543) e `ADMIN_SENHA` (senha de `/admin`; nunca no código, porque o repositório é público). O build consulta o banco. Vercel Web Analytics está instalado; é preciso ativá-lo no painel.
 - **Teste local**: Postgres 16 com os papéis `anon` e `authenticated` criados à mão; aplicar as migrations; `python coleta/normalizar.py dados/brutos`; `npm run build` em `web/`; screenshots com Playwright em desktop e iPhone 13. O 404 de `/_vercel/insights/script.js` fora da Vercel é esperado.
 - **Ambiente de nuvem do Claude Code**: existe o ambiente `palmstats-dados`, com acesso liberado à ESPN, Wikidata, Wikipedia, Cartola e às demais fontes testadas.
 
