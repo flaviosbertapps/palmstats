@@ -55,7 +55,7 @@ export function Quiz({ perguntas: jogo, ano, base }: { perguntas: Pergunta[]; an
           <label htmlFor="quiz-nome">Seu nome</label>
           <input id="quiz-nome" value={nome} onChange={(e) => setNome(e.target.value)} maxLength={24} required autoComplete="given-name" />
           <button type="submit" className="quiz-botao">Começar</button>
-          <p className="aviso">Ao terminar, seu nome e sua pontuação ficam guardados. Só o dono do site vê a lista.</p>
+          <p className="aviso">É o nome que vai aparecer no seu cartão.</p>
         </form>
         <p>São {TOTAL} perguntas. Cada acerto vale {PONTOS.facil}, {PONTOS.media} ou {PONTOS.dificil} pontos, conforme a dificuldade. Errar não tira pontos.</p>
         <p className="aviso">As perguntas são as mesmas para todo mundo, então dá para comparar com os amigos. No fim sai um cartão com seus pontos, que mostra se foi sua 1ª tentativa. Base: {base}.</p>
